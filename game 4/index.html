@@ -890,10 +890,11 @@ $('cgrid').addEventListener('click', ev => {
 /* ---------- chest wheel ---------- */
 const COINS = [[5, '#8a8f98', 25], [10, '#9fb0a0', 25], [20, '#8fc49a', 18], [35, '#6fcf86', 12], [50, '#4fd56f', 8], [100, '#2fe05a', 4], [200, '#12ee4a', 1]];
 const COS_W = [4, 2.2, 1.1, 0.5, 0.2]; // % per rarity, normal chest
+const unownedCos = r => COS.filter(c => c.id !== 'base' && (r == null || c.r === r) && !save.owned.includes(c.id));
 function rollReward(kind) {
   const mult = kind === 'mythic' ? 2 : 1, total = COS_W.reduce((a, b) => a + b, 0) * mult;
   let r = Math.random() * 100;
-  if (r < total) { let acc = 0; for (let i = 0; i < 5; i++) { acc += COS_W[i] * mult; if (r < acc) return { cos: pick(COS.filter(c => c.r === i && c.id !== 'base')) }; } }
+  if (r < total) { let acc = 0; for (let i = 0; i < 5; i++) { acc += COS_W[i] * mult; if (r < acc) { const pool = unownedCos(i); if (pool.length) return { cos: pick(pool) }; break; } } }
   const pool = kind === 'mythic' ? COINS.slice(2) : COINS, s = pool.reduce((a, b) => a + b[2], 0); r = Math.random() * s;
   for (const c of pool) { if ((r -= c[2]) < 0) return { coins: c[0], col: c[1] }; } return { coins: 5, col: COINS[0][1] };
 }
@@ -903,7 +904,7 @@ const itemHTML = it => it.cos
 let wheelBusy = false;
 function openWheel(kind, onDone) {
   audioOn(); wheelBusy = true;
-  const items = Array.from({ length: 56 }, () => { const x = rollReward(kind); return Math.random() < .12 && !x.cos ? { cos: pick(COS.slice(1)) } : x; });
+  const items = Array.from({ length: 56 }, () => { const x = rollReward(kind); const un = unownedCos(); return Math.random() < .12 && !x.cos && un.length ? { cos: pick(un) } : x; });
   const winIdx = 48, win = rollReward(kind); items[winIdx] = win;
   $('wheelT').textContent = kind === 'mythic' ? 'Mythische Kiste' : 'Kiste';
   $('wheelT').style.color = kind === 'mythic' ? 'var(--r3)' : 'var(--amber2)';
