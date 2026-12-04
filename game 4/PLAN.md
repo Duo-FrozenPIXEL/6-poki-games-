@@ -167,6 +167,21 @@ Dazu 3 Outfits, die es nur aus Kisten gibt (Besonders, Mythisch, Legendär).
 - [x] Superkräfte stärker, 4 neue Gegner, stärkere Skalierung
 - [x] Rekorde und Ränge
 
+## Late Game (Runde 3)
+
+- **Exotische Sammler-Items** (neue Seltenheit Exotisch, Türkis): Polarlicht 5.000, Kristallherz 8.000, Phönix 12.000, Mondwächter 18.000, Galaxie 24.000, Ewige Flamme 30.000 Münzen. Mit eigenen Effekten (Flügel, Polarlicht, Strahlen, Umlaufbahnen).
+- **Ränge mit Bedeutung** nach insgesamt besiegten Schatten: Funke, Glut (+5 % Münzen), Flamme (+10 %), Fackel (+15 %, doppelte tägliche Belohnung), Leuchtturm (+20 %, Superkräfte günstiger), Sonne (+30 % und exotisches Outfit Sonnenkönig).
+- **Sammler-Pass** mit 100 Stufen: XP aus jedem Lauf, Belohnungen Münzen, Kisten, mythische Kisten, 5 Pass-Outfits (Stufe 20 bis 100) und 3 Meister-Upgrades (+5 Stufen für die wichtigsten Shop-Upgrades). Level 50 im Lauf = +5 Pass-Stufen.
+- **Ewige Nacht**: Nach dem Boss weiterspielen, Gegner skalieren weiter, alle 100 s ein Schattenritter.
+- **Tägliche Belohnung** mit 7-Tage-Serie.
+
+### Feedback Leon, Runde 3
+- [x] Exotische Items 5.000 bis 30.000 Münzen
+- [x] Rang Sonne und alle Ränge mit Belohnungen
+- [x] Sammler-Pass mit ca. 100 Stufen, +5 Stufen bei Level 50
+- [x] Gründe zum Zurückkommen: tägliche Belohnung, Pass, Ewige Nacht
+- [x] Kisten enthalten keine Outfits, die man schon hat
+
 ### Vertical Slice (M2)
 - [x] Boss "Die Große Motte" (einfache Version im Prototyp)
 - [ ] 12 Verbesserungen, Evolutionen bei Kombinationen
