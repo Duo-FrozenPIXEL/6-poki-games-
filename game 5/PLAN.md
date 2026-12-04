@@ -1,104 +1,106 @@
-# Game 5: Sky Café Tycoon (Arbeitstitel)
+# Game 5: Sky Café (Arbeitstitel, vorher "Sky Café Tycoon")
 
 ## Idee
 
-Du eröffnest ein winziges Café auf einer schwebenden Wolkeninsel. Gäste kommen mit Heißluftballons angeflogen.
-Du läufst mit deiner Figur zwischen den Stationen hin und her: Kakao aus der Maschine holen, Wolkenkuchen aus dem Ofen,
-an der Theke bedienen, Münzen einsammeln. Mit dem Geld kaufst du neue Stationen, baust Brücken zu neuen Inseln
-(Eisdiele, Teegarten, Sternen-Bäckerei) und stellst Helfer ein, die Wege für dich übernehmen.
-Später läuft das Café auch, wenn du weg bist (Offline-Einnahmen).
+Du bist **Wölkchen**, ein flauschiger Wolken-Barista, und führst ein kleines Café auf einer schwebenden Insel im Abendhimmel.
+Gäste (Hasen, Bären, Katzen, Frösche) landen mit bunten Heißluftballons und bestellen Kakao, Kuchen, Eis, Tee oder Torte.
+Du läufst zwischen den Stationen und der Theke hin und her, nimmst fertige Sachen auf und bringst sie zu den Gästen,
+bevor ihre Geduld ausläuft. Eine Schicht dauert 4 Minuten, am Ende kommt der große Ansturm mit der Gourmet-Kritikerin.
 
-Genre: Idle-/Management-Tycoon mit aktiver Lauf-Steuerung. Dieses Genre hat auf Poki die längsten Sessions
-und Spieler kommen mehrmals am Tag zurück, weil Geld weiterläuft.
+Genre: Arcade-Management (Laufen, Aufnehmen, Ausliefern) mit Roguelite-Level-Ups. Dieselbe Grundstruktur wie Glowkeeper,
+aber hell, bunt und gemütlich (Pastell-Himmel, Holz, Markisen, Ballons).
 
 ## Ziel
 
 - **Umsatz:** 10.000 € pro Monat nach dem Global Release.
-- **Poki-Kennzahlen:** durchschnittliche Spielzeit über 18 Minuten, Wiederkehr am nächsten Tag über 20 %,
-  mindestens 2 Werbeanzeigen pro täglichem Spieler.
-- **Warum das klappen kann:** Tycoon-Spiele sind auf Poki dauerhaft unter den Top-Spielen. Jedes Upgrade ist ein
-  natürlicher Moment für eine Rewarded Ad ("Doppeltes Tempo für 3 Minuten"), ohne dass Werbung stört.
+- **Poki-Kennzahlen:** durchschnittliche Spielzeit über 15 Minuten, Wiederkehr am nächsten Tag über 20 %, mindestens 2 Werbeanzeigen pro täglichem Spieler.
+- **Warum das klappen kann:** Management- und Café-Spiele sind auf Poki dauerhaft beliebt und sprechen ein breites, auch jüngeres Publikum an. Kurze Schichten, viele Pausen für Werbung, starkes Sammel- und Pass-System für Wiederkehr.
+
+## Grundstruktur (wie Glowkeeper)
+
+| Baustein | In Sky Café |
+|---|---|
+| Lauf-Währung | Trinkgeld (Zähler oben links) |
+| Münzen | Am Ende: 10 Trinkgeld = 1 Münze, plus Rang-Bonus |
+| Level-Ups im Lauf | XP pro Gast, 3 Karten zur Wahl, volle Upgrades kommen nicht mehr, sonst Belohnungskiste |
+| Superkräfte (mit Trinkgeld) | Espresso-Rausch ab Lv 5, Geduldswolke ab Lv 10, Goldene Stunde ab Lv 15 |
+| Kisten | Horizontales Glücksrad, normal und mythisch (2× Outfit-Chance), keine doppelten Outfits |
+| Kosmetik | Garderobe für Wölkchen: Farben, Hüte, Effekte in 6 Seltenheiten bis Exotisch (5.000 bis 30.000) |
+| Hauptmenü | Vorschau, Rekorde, Rang, Garderobe, Kisten, Upgrades, Sammler-Pass |
+| Late Game | Sammler-Pass (100 Stufen, +5 bei Level 50), Ränge mit Boni, Überstunden (Endlos), tägliche Belohnung |
 
 ## Core Loop
 
-1. Gäste landen und stellen sich an.
-2. Du holst Produkte an Stationen und bringst sie zur Theke (gehen = automatisch aufnehmen und abgeben).
-3. Gäste zahlen, Münzen stapeln sich an der Kasse, du sammelst sie ein.
-4. Auf goldenen Bauflächen Münzen ausgeben: neue Station, Upgrade, Helfer.
-5. Neue Insel freischalten, neue Produkte, mehr Gäste.
-6. Nach 5 Inseln: "Neue Wolke" (Prestige) mit dauerhaftem Bonus.
+1. Schicht startet, Gäste landen per Ballon und stellen sich an die Theke.
+2. Stationen produzieren automatisch, du läufst hin und nimmst auf (nur was gebraucht wird).
+3. Zum Gast laufen = ausliefern. Schnell sein gibt mehr Trinkgeld.
+4. Verärgerte Gäste kosten ein Herz. Keine Herzen mehr = Schicht vorbei.
+5. Level-Ups: schneller laufen, größeres Tablett, schnellere Maschinen, Helferbienen, neue Stationen.
+6. Nach 4 Minuten Schicht geschafft: mythische Kiste, optional Überstunden.
+
+## Gäste
+
+| Gast | Ab | Besonderheit |
+|---|---|---|
+| Normal (Hase, Bär, Katze, Frosch) | Start | 1 Bestellung |
+| Doppelbestellung | 1:30 | 2 Sachen |
+| VIP | 1:00 | Krone, 3× Trinkgeld, etwas ungeduldiger |
+| Kritiker | 2:00 | Monokel, sehr ungeduldig, 3× XP |
+| Gourmet-Kritikerin | 3:20 | Boss: 3 Sachen, riesiges Trinkgeld, mythische Kiste |
 
 ## Monetarisierung (Poki SDK)
 
 | Moment | SDK-Aufruf |
 |---|---|
-| Spiel geladen | `gameLoadingFinished()` |
-| Insel freigeschaltet, Rückkehr aus Menü | `commercialBreak()` vor `gameplayStart()` |
-| Shop, Menü, Insel-Karte offen | `gameplayStop()` |
-| "Doppeltes Tempo für 3 Minuten" | `rewardedBreak({size:'medium'})` |
-| VIP-Gast mit 5-fachem Trinkgeld | `rewardedBreak({size:'small'})` |
-| Offline-Einnahmen verdoppeln | `rewardedBreak({size:'medium'})` |
-| Gratis-Helfer für 5 Minuten | `rewardedBreak({size:'small'})` |
-
-Kein Fortschritt hinter Werbung versteckt: alles ist auch ohne Werbung erreichbar, Werbung beschleunigt nur.
+| Schicht startet / Pause endet | `commercialBreak()` vor `gameplayStart()` |
+| Level-Up, Pause, Schichtende | `gameplayStop()` |
+| "Weitermachen mit 3 Herzen" | `rewardedBreak({size:'medium'})` |
+| "Münzen verdoppeln" | `rewardedBreak({size:'small'})` |
+| "Neu würfeln" beim Level-Up | `rewardedBreak({size:'small'})` |
+| Gratis-Kiste alle 5 Minuten | `rewardedBreak({size:'medium'})` |
 
 ## Steuerung
 
-- **Desktop:** WASD oder Pfeiltasten, alternativ Klicken und Halten in Laufrichtung.
-- **Handy/Tablet:** Schwebender Joystick mit dem Daumen.
-- Sammeln, Abgeben und Kaufen passieren automatisch beim Darüberlaufen: keine weiteren Knöpfe nötig.
-- Portrait zuerst (Kamera von schräg oben folgt der Figur).
+- **PC:** WASD oder Pfeiltasten, 1 2 3 für Superkräfte, P für Pause.
+- **Handy:** Daumen irgendwo hinlegen und ziehen (schwebender Joystick), Superkräfte unten antippen.
+- Aufnehmen und Ausliefern passiert automatisch beim Hinlaufen.
 
 ## Technik
 
-- HTML5 Canvas 2D mit isometrischer Darstellung, keine Engine.
-- Grafik als kleine, selbst gezeichnete Sprite-Sheets oder prozedural. Ziel: Build unter 3 MB.
-- Speicherstand in `localStorage` (try/catch), Offline-Einnahmen per Zeitstempel. Poki synchronisiert Cloud-Saves für eingeloggte Spieler.
-- Wirtschaft in einer Tabelle (JSON), damit Balancing ohne Code-Änderung geht.
+HTML5 Canvas, eine Datei, keine externen Dateien, gleicher Poki-SDK-Wrapper wie Glowkeeper. Grafik prozedural in Pastellfarben, Sound mit WebAudio.
 
 ## Meilensteine
 
 | # | Meilenstein | Inhalt |
 |---|---|---|
-| M1 | Prototyp | 1 Insel, 2 Produkte, Gäste, Theke, Kasse, Bauflächen, Speichern |
-| M2 | Vertical Slice | 2 Inseln, Helfer, Upgrades, Sound, Rewarded Ads |
-| M3 | Poki Player Fit Test | Upload, ersten 3 Minuten optimieren |
-| M4 | Content | 5 Inseln, Prestige, Offline-Einnahmen, Deko |
-| M5 | Soft Release | Wirtschaft balancieren anhand Spielzeit-Daten |
-| M6 | Global Release + Updates | Saison-Inseln (Winter, Sommer), neue Produkte |
+| M1 | Prototyp | Komplette Grundstruktur spielbar (dieser Stand) |
+| M2 | Vertical Slice | Mehr Inseln (Strand, Schnee), Sounds und Musik, Balancing |
+| M3 | Poki Player Fit Test | Upload, ersten 60 Sekunden optimieren |
+| M4 | Content | Neue Gäste, saisonale Events, mehr Outfits |
+| M5 | Soft Release | Werbe-Momente und Wirtschaft nach Daten |
+| M6 | Global Release + Updates | Alle 3 bis 4 Wochen neue Insel oder Event |
 
 ## Checkliste
 
 ### Planung
-- [x] Genre und Idee festlegen
-- [x] Core Loop und Monetarisierung planen
-- [x] Steuerung Desktop und Mobile planen
+- [x] Idee auf Glowkeeper-Grundstruktur angepasst
+- [x] Core Loop, Gäste, Monetarisierung, Steuerung
 
 ### Prototyp (M1)
-- [ ] Isometrische Insel, Kamera folgt der Figur
-- [ ] Bewegung Tastatur + Touch-Joystick
-- [ ] Stationen: Produkte stapeln, aufnehmen, abgeben
-- [ ] Gäste-Warteschlange und Bezahlung
-- [ ] Bauflächen mit Münz-Countdown
-- [ ] Speichern mit try/catch
-- [ ] Poki-SDK-Wrapper
+- [x] Insel, Stationen, Theke, Ballon-Gäste mit Geduld
+- [x] Laufen mit Tastatur und Touch-Joystick, automatisches Aufnehmen und Ausliefern
+- [x] Herzen, Trinkgeld-Zähler, Level-Ups mit 12 Verbesserungen inkl. neuer Stationen und Helferbienen
+- [x] 3 Superkräfte
+- [x] Gourmet-Kritikerin als Schicht-Boss, Überstunden
+- [x] Abrechnung mit Zähl-Animation, Münzen
+- [x] Hauptmenü, Garderobe, Kisten mit Glücksrad, Upgrades, Sammler-Pass, Ränge, tägliche Belohnung
 
-### Vertical Slice (M2)
-- [ ] Helfer-KI (laufen feste Wege)
-- [ ] Zweite Insel mit Brücke
-- [ ] Rewarded Ads: Tempo, VIP-Gast, Gratis-Helfer
-- [ ] Sound und Musik
-- [ ] Wirtschafts-Tabelle und Balancing-Tool
-
-### Poki-Release
+### Danach
+- [ ] Zweite Insel und Musik
 - [ ] Testen auf iOS Safari, Android Chrome, Desktop
-- [ ] Build-Größe unter 3 MB prüfen
-- [ ] Spiel mit Adblocker testen
 - [ ] Upload, Player Fit Test, Soft Release, Global Release
-- [ ] Update-Plan für die ersten 3 Monate
 
 ## Risiken
 
-- **Langsamer Start:** In den ersten 60 Sekunden muss der Spieler schon 2 Dinge kaufen können.
-- **Wirtschaft kippt:** Zu schnelle Inflation macht das Spiel langweilig. Kurven früh testen.
-- **Genre ist voll:** Das Wolken-Thema und fliegende Gäste müssen im Thumbnail sofort auffallen.
+- **Zu hektisch für Anfänger:** erste Minute mit wenigen Gästen und viel Geduld.
+- **Zu wenig Abwechslung:** neue Stationen per Level-Up und spezielle Gäste halten jede Schicht frisch.
