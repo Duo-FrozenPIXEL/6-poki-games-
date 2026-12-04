@@ -104,6 +104,69 @@ Regeln: Rewarded Ads immer klar ankündigen, Belohnung nur bei Erfolg, Spiel ble
 - [x] Gratis-Kiste mit Öffnungs-Animation, Kisten von Elite-Schatten
 - [x] Mehr Upgrade-Stufen im Lauf (12 Verbesserungen) und im Shop (10 Upgrades)
 
+## Meta-Fortschritt und Wettbewerb (Runde 2)
+
+Damit Spieler lange dabei bleiben, gibt es neben den Upgrades drei Gründe zurückzukommen:
+**Aussehen sammeln, Kisten öffnen und Rekorde schlagen.**
+
+### Garderobe (Kosmetik für die Laterne)
+
+Im Hauptmenü gibt es eine Garderobe. Outfits ändern Farbe, Kopfbedeckung, Lichtfarbe und bei den besten Stufen auch eine Leuchtspur.
+Sie bringen keinen Spielvorteil, das hält das Spiel fair.
+
+| Seltenheit | Farbe | Preise in Münzen |
+|---|---|---|
+| Gewöhnlich | Grau | 10, 20, 30 |
+| Selten | Blau | 40, 50, 75 |
+| Besonders | Lila | 100, 120, 150 |
+| Mythisch | Rot | 175, 200, 300 |
+| Legendär | Gold | 400, 500, 600 |
+
+Dazu 3 Outfits, die es nur aus Kisten gibt (Besonders, Mythisch, Legendär).
+
+### Kisten mit Glücksrad
+
+- Beim Öffnen läuft ein horizontales Band mit Preisen unter einer Markierung durch und wird langsamer. Jedes vorbeilaufende Feld macht ein Klick-Geräusch, am Ende ein Klang passend zur Seltenheit.
+- Inhalt: Münzen in verschiedenen Mengen (Farbe von Grau bis Grün nach Menge) und mit geringer Chance Outfits in Seltenheitsfarbe.
+- **Normale Kiste:** ca. 8 % Chance auf ein Outfit. **Mythische Kiste:** doppelte Chance (ca. 16 %).
+- Doppelte Outfits werden in Münzen umgewandelt.
+- Quellen: Gratis-Kiste alle 5 Minuten (Rewarded Ad), Elite-Schatten im Lauf, Belohnung wenn alle Lauf-Upgrades voll sind, Schattenritter und Boss (mythisch), Kauf mit Münzen.
+
+### Wettbewerb
+
+- Rekorde im Hauptmenü: meiste Schatten, längste Zeit, Siege
+- Ränge nach Rekord: Funke, Glut, Flamme, Fackel, Leuchtturm, Sonne
+- Später: Poki-Bestenliste und tägliche Herausforderung
+
+### Balancing-Regeln
+
+- Superkräfte sind die echten Retter, der Blitz ist nur Unterstützung: kleine Einschläge auf Gruppen (3 bis 10 Schatten), jede Stufe gibt einen Blitz mehr.
+- Voll geupgradete Verbesserungen werden im Lauf nicht mehr angeboten.
+- Gegner werden mit der Zeit deutlich stärker, neue Gegnertypen kommen dazu.
+
+### Gegner
+
+| Gegner | Ab | Verhalten |
+|---|---|---|
+| Irrlicht | Start | Schnell, schwach |
+| Schatten | 0:20 | Standard |
+| Spucker | 0:50 | Hält Abstand, schießt dunkle Kugeln |
+| Teiler | 1:10 | Zerfällt beim Tod in 3 Irrlichter |
+| Koloss | 1:30 | Langsam, sehr viel Leben |
+| Sprinter | 1:50 | Stürmt plötzlich auf dich zu |
+| Elite | alle 45 s | Trägt eine Kiste |
+| Schattenritter | 2:30 | Mini-Boss mit Sturmangriff, lässt mythische Kiste fallen |
+| Große Motte | 5:00 | Boss, schießt Kugelringe, mythische Kiste bei Sieg |
+
+### Feedback Leon, Runde 2
+- [x] Kisten im Lauf werden mit dem Glücksrad geöffnet
+- [x] Blitz schwächer: kleine Einschläge auf Gruppen, mehr Blitze pro Stufe
+- [x] Hauptmenü mit Garderobe, 18 Outfits in 5 Seltenheiten
+- [x] Glücksrad mit Münzen und Outfits, mythische Kiste mit doppelter Outfit-Chance
+- [x] Voll geupgradete Sachen werden nicht mehr angeboten, sonst Belohnungskiste
+- [x] Superkräfte stärker, 4 neue Gegner, stärkere Skalierung
+- [x] Rekorde und Ränge
+
 ### Vertical Slice (M2)
 - [x] Boss "Die Große Motte" (einfache Version im Prototyp)
 - [ ] 12 Verbesserungen, Evolutionen bei Kombinationen

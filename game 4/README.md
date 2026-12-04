@@ -12,8 +12,10 @@ Der Plan mit Idee, Ziel und Checkliste steht in [PLAN.md](PLAN.md).
 - Über dem Kopf sind 3 Schuss-Balken, die sich nacheinander wieder aufladen
 - Superkräfte unten (Tasten 1, 2, 3): Sonnenstoß ab Level 10, Lichtschild ab Level 15, Sternenregen ab Level 25. Sie kosten Wachs aus dem aktuellen Lauf.
 - Wachs sammelst du von besiegten Schatten (Zähler oben links). Am Ende wird es umgerechnet: 10 Wachs = 1 Münze.
-- Münzen gibst du im Laternen-Shop für dauerhafte Upgrades aus. Alle 5 Minuten gibt es eine Gratis-Kiste.
-- Elite-Schatten (alle 45 Sekunden) lassen eine Kiste mit einem Gratis-Upgrade fallen
+- Hauptmenü: Garderobe (19 Outfits in 5 Seltenheiten), Kisten und Upgrades, dazu Rekorde und Rang
+- Kisten öffnen sich mit einem horizontalen Glücksrad: Münzen (grau bis grün) und mit kleiner Chance Outfits. Mythische Kisten haben die doppelte Outfit-Chance.
+- Kisten gibt es gratis alle 5 Minuten (Video), von Elite-Schatten, vom Schattenritter (mythisch), für den Sieg über die Große Motte (mythisch) und zum Kaufen
+- Neue Gegner: Spucker, Teiler, Sprinter, Schattenritter (Mini-Boss bei 2:30)
 - Pause: P, Escape oder der Knopf oben rechts
 - Nach 5 Minuten erscheint der Boss "Die Große Motte"
 
