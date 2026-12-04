@@ -49,9 +49,9 @@ Das sieht man sofort, auch auf einem kleinen Handy-Thumbnail.
 | Lauf startet / Pause endet | `commercialBreak()` vor `gameplayStart()` |
 | Level-Up-Auswahl, Pause, Game Over | `gameplayStop()` |
 | Game Over: "Wiederbeleben mit voller Gesundheit" | `rewardedBreak({size:'medium'})`, 1× pro Lauf |
-| Ergebnis: "Wachs verdoppeln" | `rewardedBreak({size:'small'})` |
+| Ergebnis: "Münzen verdoppeln" | `rewardedBreak({size:'small'})` |
 | Level-Up: "Neu würfeln" | `rewardedBreak({size:'small'})` |
-| Shop: "Gratis-Kiste" alle 10 Minuten | `rewardedBreak({size:'medium'})` |
+| Shop: "Gratis-Kiste" alle 5 Minuten | `rewardedBreak({size:'medium'})` |
 
 Regeln: Rewarded Ads immer klar ankündigen, Belohnung nur bei Erfolg, Spiel bleibt ohne Werbung vollständig spielbar.
 
@@ -95,6 +95,14 @@ Regeln: Rewarded Ads immer klar ankündigen, Belohnung nur bei Erfolg, Spiel ble
 - [x] Game Over, Wachs, dauerhafter Shop
 - [x] Poki-SDK-Wrapper inkl. Rewarded Revive und Verdoppeln
 - [x] Speichern mit try/catch
+
+### Feedback Leon (Dezember 2026)
+- [x] Zielen mit 3 Schuss-Balken über dem Kopf (links laufen, rechts zielen, Tippen = Auto-Aim)
+- [x] Superkräfte 1–3 ab Level 10, 15, 25, bezahlt mit Wachs aus dem Lauf
+- [x] Wachszähler oben links
+- [x] Abrechnung am Ende mit Zähl-Animation, 10 Wachs = 1 Münze
+- [x] Gratis-Kiste mit Öffnungs-Animation, Kisten von Elite-Schatten
+- [x] Mehr Upgrade-Stufen im Lauf (12 Verbesserungen) und im Shop (10 Upgrades)
 
 ### Vertical Slice (M2)
 - [x] Boss "Die Große Motte" (einfache Version im Prototyp)
