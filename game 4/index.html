@@ -81,7 +81,10 @@ p{margin:6px 0 12px;color:#d9cfe9}
 .recs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 2px}
 .recs div{background:rgba(255,255,255,.06);border-radius:12px;padding:6px}.recs b{display:block;font-size:19px;color:var(--amber2)}.recs span{font-size:12px;color:#cbbfe3}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
-@media(max-width:420px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.tile{font-size:12px;min-height:64px;padding:6px 2px}.tile .ti{font-size:21px}}
+.brow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.brow .btn{font-size:16px;min-height:48px;padding:0 6px;white-space:nowrap}
+@media(max-width:420px){.brow .btn{font-size:14px}.recs span{font-size:11px;white-space:nowrap}.recs b{font-size:17px}#menu .small{display:none}}
+@media(max-height:760px){#pv{width:112px;height:112px}}@media(max-height:640px){#pv{width:84px;height:84px}h1{font-size:34px}}
 button.pill{border:0;font:inherit;font-weight:900;cursor:pointer;color:var(--amber2);font-size:14px}
 .plist{position:relative;max-height:50vh;overflow:auto;display:grid;gap:6px;margin-top:8px;text-align:left}
 .pr{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06)}
@@ -163,6 +166,14 @@ button.pill{border:0;font:inherit;font-weight:900;cursor:pointer;color:var(--amb
 .helpb{text-align:left;min-height:180px}.helpb ul{margin:8px 0;padding-left:20px}.helpb li{margin:6px 0}
 .hdots{display:flex;justify-content:center;gap:6px;margin:10px 0 0}.hdots i{width:8px;height:8px;border-radius:50%;background:#ffb347;opacity:.3}.hdots i.on{opacity:1}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.areaSel{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;margin:10px 0 0}
+.areaSel button{height:44px;border-radius:12px;border:0;font:inherit;font-weight:900;font-size:18px;background:rgba(255,255,255,.1);color:var(--ink);cursor:pointer}
+.areaSel b{display:block;font-size:18px;color:var(--amber2)}.areaSel small{display:block;font-size:12px;opacity:.75;min-height:16px}
+.up.evo{box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(255,210,63,.45);background:linear-gradient(180deg,rgba(255,210,63,.22),rgba(255,210,63,.06))}
+.up.evo .ico{background:linear-gradient(180deg,#fff2a8,#ffb627);color:#5a3a00}
+.evtag{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.5px;color:#5a3a00;background:var(--gold);border-radius:6px;padding:1px 6px;margin-bottom:2px}
+.chl{display:grid;gap:8px;margin:10px 0;text-align:left}.chl div{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.08)}.chl b{display:block;color:var(--amber2)}.chl small{opacity:.8}
+.chalbar{font-size:13px;font-weight:800;text-align:center;color:var(--amber2);text-shadow:0 1px 4px #000}
 </style>
 </head>
 <body>
@@ -171,6 +182,7 @@ button.pill{border:0;font:inherit;font-weight:900;cursor:pointer;color:var(--amb
 <div class="hud hide" id="hud">
   <div class="row"><div class="waxc" id="waxc"><span class="drop"></span><span id="waxn">0</span></div><div class="bar"><i id="hpf"></i></div><span class="chip" id="time">0:00</span><button class="pbtn" id="pause" aria-label="Pause">II</button></div>
   <div class="row"><div class="bar xp"><i id="xpf"></i></div><span class="chip" id="lvl">Lv 1</span></div>
+  <div class="chalbar hide" id="chalbar"></div>
   <div class="row bossrow" id="boss"><span class="chip" id="bossN">Große Motte</span><div class="bar"><i id="bossf"></i></div></div>
 </div>
 <div class="pw hide" id="pw"></div>
@@ -182,8 +194,9 @@ button.pill{border:0;font:inherit;font-weight:900;cursor:pointer;color:var(--amb
     <canvas id="pv" width="300" height="300"></canvas>
     <p class="outfit" id="outfitN">Papierlaterne</p>
     <div class="recs"><div><b id="rKills">0</b><span>Rekord Schatten</span></div><div><b id="rTime">0:00</b><span>Längste Nacht</span></div><div><b id="rWins">0</b><span>Siege</span></div></div>
+    <div class="areaSel"><button id="aPrev" aria-label="Vorheriges Gebiet">◀</button><div><b id="aName">Nachtwald</b><small id="aInfo"></small></div><button id="aNext" aria-label="Nächstes Gebiet">▶</button></div>
     <button class="btn" id="play">Spielen</button>
-    <button class="btn alt" id="helpBtn">❓ So funktioniert’s</button>
+    <div class="brow"><button class="btn alt" id="chalBtn">🎯 Tages-Challenge</button><button class="btn alt" id="helpBtn">❓ So geht’s</button></div>
     <div class="tiles">
       <button class="tile" id="tWard"><span class="ti">👒</span>Garderobe</button>
       <button class="tile" id="tChest"><span class="ti">🎁</span>Kisten<span class="badge hide" id="chestBadge">!</span></button>
@@ -324,6 +337,14 @@ button.pill{border:0;font:inherit;font-weight:900;cursor:pointer;color:var(--amb
 
 <div id="adv">Hier läuft auf Poki eine Werbung.<br>(Test-Modus ohne Poki SDK)</div>
 <div class="tut hide" id="tut"><span class="tn" id="tutN"></span><span id="tutT"></span><button id="tutSkip">Anleitung überspringen</button></div>
+<div class="ov hide" id="chalOv"><div class="card">
+  <h2>Tägliche Herausforderung</h2>
+  <p id="chalDate"></p>
+  <div class="chl" id="chalList"></div>
+  <p id="chalGoal">Überlebe 3 Minuten im Nachtwald.</p>
+  <button class="btn" id="chalGo">Herausforderung starten</button>
+  <button class="btn alt" id="chalBack">Zurück</button>
+</div></div>
 <div class="ov hide" id="helpOv"><div class="card">
   <h2 id="helpH">Anleitung</h2>
   <div class="helpb" id="helpB"></div>
@@ -365,7 +386,7 @@ const Poki = (() => {
 
 /* ---------- save ---------- */
 const SAVE_KEY = 'glowkeeper_v3';
-let save = { coins: 0, shop: {}, chestAt: 0, muted: false, best: 0, bestT: 0, wins: 0, owned: ['base'], eq: 'base', inv: { normal: 0, mythic: 0 }, total: 0, master: 0, pass: { xp: 0, lvl: 0, claimed: 0 }, daily: { last: '', streak: 0 } };
+let save = { coins: 0, shop: {}, chestAt: 0, muted: false, best: 0, bestT: 0, wins: 0, owned: ['base'], eq: 'base', inv: { normal: 0, mythic: 0 }, total: 0, master: 0, pass: { xp: 0, lvl: 0, claimed: 0 }, daily: { last: '', streak: 0 }, area: 0, areaWon: [], chal: { day: '', done: 0 } };
 try {
   const old = JSON.parse(localStorage.getItem('glowkeeper_v2') || 'null');
   if (old) { save.coins = old.coins || 0; save.shop = old.shop || {}; save.best = old.best || 0; }
@@ -375,6 +396,7 @@ if (!save.owned.includes('base')) save.owned.push('base');
 save.inv = Object.assign({ normal: 0, mythic: 0 }, save.inv);
 save.pass = Object.assign({ xp: 0, lvl: 0, claimed: 0 }, save.pass); save.daily = Object.assign({ last: '', streak: 0 }, save.daily);
 if (!save.total) save.total = save.best || 0;
+if (!Array.isArray(save.areaWon)) save.areaWon = []; save.chal = Object.assign({ day: '', done: 0 }, save.chal); save.area = save.area | 0;
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
 /* ---------- audio ---------- */
@@ -554,6 +576,39 @@ const UPS = [
   { id: 'greed', n: 'Wachsgier', d: '+20 % Wachs in diesem Lauf', max: 4, i: '◈' }
 ];
 
+/* ---------- evolutions: two maxed upgrades merge into a super weapon ---------- */
+const EVOS = [
+  { id: 'nova', n: 'Sonnenfunken', d: 'Funken explodieren beim Treffer', a: 'spark', b: 'pow', i: '✺' },
+  { id: 'storm', n: 'Gewittersturm', d: 'Doppelt so viele Blitze, dreimal so oft', a: 'flash', b: 'rate', i: '⛈' },
+  { id: 'halo', n: 'Heiliger Kreis', d: 'Lichtkreis 60 % größer, heilt dich', a: 'aura', b: 'wax', i: '✪' },
+  { id: 'rainbow', n: 'Regenbogenprisma', d: 'Funken fliegen durch alles und teilen sich dreifach', a: 'prism', b: 'pierce', i: '❖' },
+  { id: 'comet', n: 'Kometenschweif', d: 'Du ziehst eine brennende Lichtspur hinter dir her', a: 'speed', b: 'magnet', i: '☄' }
+];
+const upMax = id => UPS.find(u => u.id === id).max;
+const upName = id => UPS.find(u => u.id === id).n;
+const evoReady = v => !G.evo[v.id] && G.up[v.a] >= upMax(v.a) && G.up[v.b] >= upMax(v.b);
+
+/* ---------- areas: each with its own look, a new shadow and its own final boss ---------- */
+const AREAS = [
+  { n: 'Nachtwald', bg: '#17233d', deco: 'tree', c1: '#1d3a3f', c2: '#285049', grass: '#2c4a52', fl: '#6fd6c8', stone: '#26344f', hp: 1, coin: 1, extra: 'dasher', boss: 'moth', bossN: 'Große Motte' },
+  { n: 'Eishöhle', bg: '#13294a', deco: 'ice', c1: '#5d8db5', c2: '#a9d6f2', grass: '#3d6a8a', fl: '#bff3ff', stone: '#24456a', hp: 1.3, coin: 1.3, extra: 'frost', boss: 'queen', bossN: 'Frostkönigin', lock: 'Besiege zuerst die Große Motte im Nachtwald' },
+  { n: 'Ruinen', bg: '#271c30', deco: 'pillar', c1: '#5a4a66', c2: '#8a7698', grass: '#4a3a52', fl: '#ffb36b', stone: '#3a2c44', hp: 1.65, coin: 1.6, extra: 'phantom', boss: 'king', bossN: 'Schattenkönig', lock: 'Besiege zuerst die Frostkönigin in der Eishöhle' }
+];
+const areaOpen = i => i === 0 || !!save.areaWon[i - 1];
+const AR = () => AREAS[G ? G.area : save.area] || AREAS[0];
+
+/* ---------- daily challenge: two rules from the date, survive 3 minutes, reward once a day ---------- */
+const CHAL = [
+  { id: 'glass', n: 'Glaskanone', d: 'Halbe Leben, doppelter Schaden' },
+  { id: 'fast', n: 'Flinke Schatten', d: 'Schatten sind 30 % schneller' },
+  { id: 'dark', n: 'Dunkle Nacht', d: 'Dein Licht ist 30 % kleiner' },
+  { id: 'swarm', n: 'Schwarm', d: 'Doppelt so viele Schatten, doppeltes Wachs' },
+  { id: 'knight', n: 'Ritterjagd', d: 'Der Schattenritter kommt schon nach 60 s und dann alle 90 s' },
+  { id: 'sparks', n: 'Nur Funken', d: 'Keine Blitze und kein Lichtkreis beim Level-up' }
+];
+const todayChal = () => { const d = new Date(), k = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(), a = Math.floor(hash(k, 1) * 6), b = (a + 1 + Math.floor(hash(k, 2) * 5)) % 6; return [CHAL[a], CHAL[b]]; };
+const has = id => !!(G && G.chal && G.chal.includes(id));
+
 /* ---------- super powers (paid with run wax) ---------- */
 const POW = [
   { n: 'Sonnenstoß', g: '✺', lvl: 10, cost: 40, cd: 12 },
@@ -628,8 +683,8 @@ const mv = { on: false, id: -1, ox: 0, oy: 0, x: 0, y: 0 };
 const aim = { on: false, id: -1, ox: 0, oy: 0, x: 0, y: 0 };
 const mouse = { x: 0, y: 0, in: false };
 
-function newRun() {
-  const hpMax = 100 + sl('hp') * 15;
+function newRun(chal) {
+  const hpMax = (100 + sl('hp') * 15) * (chal && chal.includes('glass') ? .5 : 1);
   G = {
     t: 0, kills: 0, lvl: 1, xp: 0, need: 5, wax: 0, revived: false, won: false, bossSpawned: false, knightSpawned: false, boss: null, opened: false, rerolled: false,
     p: { x: 0, y: 0, hp: hpMax, hpMax, spd: 150 * (1 + sl('spd') * 0.05), fx: 1, fy: 0, hurt: 0 },
@@ -637,16 +692,17 @@ function newRun() {
     ammo: 3 + sl('ammo'), recoil: 0,
     en: [], sp: [], shots: [], gems: [], chests: [], fx: [], rings: [], stars: [], bolts: [],
     spawnT: 0, flashT: 3, auraT: 0, flashFx: 0, shake: 0, trailT: 0,
-    pcd: [0, 0, 0], shield: 0, rain: 0, rainT: 0, mythicEarned: 0
+    pcd: [0, 0, 0], shield: 0, rain: 0, rainT: 0, mythicEarned: 0,
+    area: chal ? 0 : save.area, chal: chal || null, chalDone: false, evo: {}, trail: [], trailHit: 0, trailT2: 0
   };
 }
 const maxAmmo = () => 3 + sl('ammo') + G.up.ammo;
 const reloadTime = () => 0.95 * Math.pow(0.88, G.up.rate) * Math.pow(0.94, sl('reload')) / (G.shield > 0 ? 3 : 1);
-const dmgMul = () => (1 + G.up.pow * 0.2) * (1 + sl('dmg') * 0.08);
-const lightR = () => (250 + G.lvl * 2.5) * (1 + G.up.wide * 0.15) * (1 + sl('glow') * 0.08);
+const dmgMul = () => (1 + G.up.pow * 0.2) * (1 + sl('dmg') * 0.08) * (has('glass') ? 2 : 1);
+const lightR = () => (250 + G.lvl * 2.5) * (1 + G.up.wide * 0.15) * (1 + sl('glow') * 0.08) * (has('dark') ? .7 : 1);
 const magR = () => 85 * (1 + G.up.magnet * 0.5) * (1 + sl('mag') * 0.2);
-const auraR = () => G.shield > 0 ? 130 : G.up.aura ? 60 + G.up.aura * 13 : 0;
-const addWax = v => { G.wax += v * (1 + sl('waxf') * 0.1) * (1 + G.up.greed * 0.2); };
+const auraR = () => G.shield > 0 ? 130 : G.up.aura ? (60 + G.up.aura * 13) * (G.evo.halo ? 1.6 : 1) : 0;
+const addWax = v => { G.wax += v * (1 + sl('waxf') * 0.1) * (1 + G.up.greed * 0.2) * (has('swarm') ? 2 : 1); };
 
 const ET = {
   wisp:     { r: 9,  hp: 8,   spd: 95, dmg: 8,  xp: 1, col: '#3d4380', eye: '#d2c6ff' },
@@ -655,12 +711,14 @@ const ET = {
   splitter: { r: 18, hp: 45,  spd: 55, dmg: 14, xp: 3, col: '#3a2a4a', eye: '#ffa94d' },
   brute:    { r: 24, hp: 110, spd: 40, dmg: 22, xp: 6, col: '#2a2150', eye: '#ff6be0' },
   dasher:   { r: 12, hp: 28,  spd: 70, dmg: 16, xp: 3, col: '#1e3448', eye: '#5ee7ff' },
+  frost:    { r: 13, hp: 34,  spd: 60, dmg: 10, xp: 3, col: '#2f5f86', eye: '#bff3ff' },
+  phantom:  { r: 14, hp: 40,  spd: 48, dmg: 16, xp: 4, col: '#3a1f4a', eye: '#ff9de2' },
   elite:    { r: 30, hp: 500, spd: 55, dmg: 28, xp: 25, col: '#1f1640', eye: '#ff4d6d' }
 };
-const hpScale = () => 1 + G.t / 70 + (G.t / 200) ** 2;
+const hpScale = () => (1 + G.t / 70 + (G.t / 200) ** 2) * AR().hp;
 function mkEnemy(type, x, y, scale) {
   const e = ET[type], hs = scale ?? hpScale();
-  return { type, x, y, r: e.r, hp: e.hp * hs, max: e.hp * hs, spd: e.spd * rnd(.9, 1.1), dmg: e.dmg, xp: e.xp, col: e.col, eye: e.eye, hit: 0, wob: Math.random() * 6, kx: 0, ky: 0, tm: rnd(1, 3), dash: 0 };
+  return { type, x, y, r: e.r, hp: e.hp * hs, max: e.hp * hs, spd: e.spd * rnd(.9, 1.1) * (has('fast') ? 1.3 : 1), dmg: e.dmg, xp: e.xp, col: e.col, eye: e.eye, hit: 0, wob: Math.random() * 6, kx: 0, ky: 0, tm: rnd(1, 3), dash: 0 };
 }
 function spawn(type, ang) {
   const a = ang ?? Math.random() * Math.PI * 2, d = Math.hypot(W, H) / SC / 2 + 60;
@@ -668,6 +726,7 @@ function spawn(type, ang) {
 }
 function pickType() {
   const t = G.t, w = [['wisp', 10], ['shade', t > 20 ? 9 : 0], ['spitter', t > 50 ? 3 : 0], ['splitter', t > 70 ? 3 : 0], ['brute', t > 90 ? 2 : 0], ['dasher', t > 110 ? 3 : 0]];
+  if (AR().extra !== 'dasher') w.push([AR().extra, t > 40 ? 5 : 0]);
   let s = w.reduce((a, b) => a + b[1], 0), r = Math.random() * s;
   for (const [n, v] of w) { if ((r -= v) < 0) return n; } return 'wisp';
 }
@@ -677,11 +736,11 @@ function spawnKnight() {
   G.en.push(k); G.boss = k; $('bossN').textContent = 'Schattenritter'; $('boss').style.display = 'flex'; toast('Der Schattenritter kommt!'); blip(130, .8, 'sawtooth', .35, -50, true);
 }
 function spawnBoss() {
-  G.bossSpawned = true;
-  G.boss = { type: 'boss', x: G.p.x, y: G.p.y - 420, r: 56, hp: 14000, max: 14000, spd: 70, dmg: 35, xp: 0, col: '#141029', eye: '#ffe08a', hit: 0, wob: 0, ph: 0, kx: 0, ky: 0, tm: 4 };
-  G.en.push(G.boss); $('bossN').textContent = 'Große Motte'; $('boss').style.display = 'flex'; toast('Die Große Motte erscheint!'); blip(110, .9, 'sawtooth', .35, -60, true);
+  G.bossSpawned = true; const A = AR(), hp = { moth: 14000, queen: 20000, king: 26000 }[A.boss];
+  G.boss = { type: 'boss', kind: A.boss, x: G.p.x, y: G.p.y - 420, r: 56, hp, max: hp, spd: 70, dmg: 35, xp: 0, col: { moth: '#141029', queen: '#1c3d63', king: '#1e1028' }[A.boss], eye: { moth: '#ffe08a', queen: '#bff3ff', king: '#ff4d6d' }[A.boss], hit: 0, wob: 0, ph: 0, kx: 0, ky: 0, tm: 4, sp: 0 };
+  G.en.push(G.boss); $('bossN').textContent = A.bossN; $('boss').style.display = 'flex'; toast((A.boss === 'moth' ? 'Die ' : A.boss === 'queen' ? 'Die ' : 'Der ') + A.bossN + ' erscheint!'); blip(110, .9, 'sawtooth', .35, -60, true);
 }
-function enemyShot(x, y, a, sp = 180) { G.shots.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 4 }); }
+function enemyShot(x, y, a, sp = 180, c) { G.shots.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 4, c }); }
 
 /* ---------- shooting ---------- */
 function nearestEnemy(range) {
@@ -697,7 +756,7 @@ function shoot(angle) {
   const n = G.up.spark, spread = 0.11;
   for (let i = 0; i < n; i++) {
     const a = angle + (i - (n - 1) / 2) * spread;
-    G.sp.push({ x: G.p.x + Math.cos(a) * 14, y: G.p.y - 6 + Math.sin(a) * 14, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, life: .75, dmg: 15 * dmgMul(), split: G.up.prism, pierce: G.up.pierce, hitSet: null });
+    G.sp.push({ x: G.p.x + Math.cos(a) * 14, y: G.p.y - 6 + Math.sin(a) * 14, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, life: .75, dmg: 15 * dmgMul(), split: G.up.prism, pierce: G.evo.rainbow ? 99 : G.up.pierce, hitSet: null });
   }
   G.recoil = .12; G.shake = Math.max(G.shake, .06);
   blip(700 + n * 40, .09, 'triangle', .18, 500, true);
@@ -732,7 +791,7 @@ function update(dt) {
   let my = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
   if (mv.on) { const dx = mv.x - mv.ox, dy = mv.y - mv.oy, l = Math.hypot(dx, dy); if (l > 6) { const k = Math.min(1, l / 50); mx = dx / l * k; my = dy / l * k; } }
   const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
-  const spd = p.spd * (1 + G.up.speed * 0.1);
+  const spd = p.spd * (1 + G.up.speed * 0.1) * (p.slow > 0 ? .6 : 1);
   p.x += mx * spd * dt; p.y += my * spd * dt; if (ml > .1) { p.fx = mx; p.fy = my; }
   p.hurt = Math.max(0, p.hurt - dt); G.recoil = Math.max(0, G.recoil - dt); G.noAmmo = Math.max(0, (G.noAmmo || 0) - dt);
   // cosmetic trail
@@ -742,18 +801,24 @@ function update(dt) {
   for (let i = 0; i < 3; i++) G.pcd[i] = Math.max(0, G.pcd[i] - dt);
   G.shield = Math.max(0, G.shield - dt);
 
+  if (G.p.slow > 0) G.p.slow -= dt;
+  // comet evolution: a burning trail
+  if (G.evo.comet) { G.trailT2 -= dt; if (G.trailT2 <= 0 && ml > .1) { G.trailT2 = .07; G.trail.push({ x: p.x, y: p.y, life: 1.4 }); } for (const q of G.trail) q.life -= dt; G.trail = G.trail.filter(q => q.life > 0); G.trailHit -= dt; if (G.trailHit <= 0) { G.trailHit = .3; for (const e of G.en) { if (e.hp <= 0) continue; for (const q of G.trail) if ((e.x - q.x) ** 2 + (e.y - q.y) ** 2 < (24 + e.r) ** 2) { hurt(e, 22 * dmgMul()); break; } } } }
+  // daily challenge goal
+  if (G.chal && !G.chalDone && G.t >= 180) chalWon();
   // spawning
   if (!G.opened) { G.opened = true; for (let i = 0; i < 14; i++) spawn('wisp', i / 14 * 6.283); }
   if (G.t < 300 || G.endless) {
     G.spawnT -= dt;
     if (G.spawnT <= 0) {
       G.spawnT = Math.max(0.11, 0.6 - G.t / 480);
-      const n = 1 + Math.floor(G.t / 40);
-      if (G.en.length < 340) for (let i = 0; i < Math.min(n, 10); i++) spawn(pickType());
+      const n = (1 + Math.floor(G.t / 40)) * (has('swarm') ? 2 : 1);
+      if (G.en.length < 340) for (let i = 0; i < Math.min(n, has('swarm') ? 16 : 10); i++) spawn(pickType());
       if (G.t > 120 && Math.random() < .08) { const a = Math.random() * 6.28; for (let i = 0; i < 16; i++) spawn('wisp', a + i * 0.06); }
     }
     if (Math.floor(G.t / 45) > Math.floor((G.t - dt) / 45)) { spawn('elite'); toast('Elite-Schatten! Er trägt eine Kiste'); }
-    if (G.t > 150 && !G.knightSpawned) spawnKnight();
+    if (G.t > (has('knight') ? 60 : 150) && !G.knightSpawned) spawnKnight();
+    if (has('knight') && !G.boss && G.t - (G.lastKnight || 0) > 90) spawnKnight();
     if (G.endless && !G.boss && G.t - (G.lastKnight || 0) > 100) spawnKnight();
   } else if (!G.bossSpawned) spawnBoss();
   if (G.boss && G.boss.type === 'boss' && G.boss.hp > 0 && Math.random() < dt * 1.5) spawn(Math.random() < .3 ? 'dasher' : 'wisp');
@@ -765,7 +830,8 @@ function update(dt) {
       if (e.hp <= 0 || (s.hitSet && s.hitSet.has(e))) continue;
       if ((e.x - s.x) ** 2 + (e.y - s.y) ** 2 < (e.r + 6) ** 2) {
         hurt(e, s.dmg); if (e.type !== 'boss' && e.type !== 'knight') { e.kx += s.vx * .12; e.ky += s.vy * .12; }
-        if (s.split > 0) for (let k = 0; k < 2; k++) { const a = Math.atan2(s.vy, s.vx) + (k ? .7 : -.7); G.sp.push({ x: s.x, y: s.y, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, life: .35, dmg: s.dmg * .6, split: s.split - 1, pierce: 0, hitSet: new Set([e]) }); }
+        if (G.evo.nova && Math.random() < .5) { G.rings.push({ x: s.x, y: s.y, r: 4, max: 46, life: .18 }); for (const o of G.en) if (o !== e && o.hp > 0 && (o.x - s.x) ** 2 + (o.y - s.y) ** 2 < (46 + o.r) ** 2) hurt(o, s.dmg * .6); }
+        if (s.split > 0) for (let k = 0, nk = G.evo.rainbow ? 3 : 2; k < nk; k++) { const a = Math.atan2(s.vy, s.vx) + (nk === 3 ? (k - 1) * .7 : k ? .7 : -.7); G.sp.push({ x: s.x, y: s.y, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, life: .35, dmg: s.dmg * .6, split: s.split - 1, pierce: 0, hitSet: new Set([e]) }); }
         if (s.pierce > 0) { s.pierce--; (s.hitSet || (s.hitSet = new Set())).add(e); } else { s.life = 0; break; }
       }
     }
@@ -774,21 +840,21 @@ function update(dt) {
   // enemy shots
   for (const s of G.shots) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
-    if ((s.x - p.x) ** 2 + (s.y - p.y) ** 2 < 17 ** 2) { s.life = 0; if (G.shield <= 0) { p.hp -= 10; p.hurt = .25; blip(160, .1, 'sawtooth', .15, -60); } }
+    if ((s.x - p.x) ** 2 + (s.y - p.y) ** 2 < 17 ** 2) { s.life = 0; if (G.shield <= 0) { p.hp -= 10; p.hurt = .25; if (s.c === '#8fe9ff') p.slow = 1.2; blip(160, .1, 'sawtooth', .15, -60); } }
     if (G.shield > 0 && (s.x - p.x) ** 2 + (s.y - p.y) ** 2 < auraR() ** 2) s.life = 0;
   }
   G.shots = G.shots.filter(s => s.life > 0);
 
   // aura
   const ar = auraR();
-  if (ar) { G.auraT -= dt; if (G.auraT <= 0) { G.auraT = 0.3; const dmg = G.shield > 0 ? 60 * powMul() : 5 + G.up.aura * 2; for (const e of G.en) if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < ar + e.r) hurt(e, dmg * dmgMul()); } }
+  if (ar) { G.auraT -= dt; if (G.auraT <= 0) { G.auraT = 0.3; if (G.evo.halo) p.hp = Math.min(p.hpMax, p.hp + 1.5); const dmg = G.shield > 0 ? 60 * powMul() : 5 + G.up.aura * 2; for (const e of G.en) if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < ar + e.r) hurt(e, dmg * dmgMul()); } }
   // lightning: small strikes into groups
   if (G.up.flash) {
     G.flashT -= dt;
     if (G.flashT <= 0) {
-      G.flashT = 7 - G.up.flash * 0.5;
+      G.flashT = (7 - G.up.flash * 0.5) * (G.evo.storm ? .33 : 1);
       const R = lightR(), cand = G.en.filter(e => Math.hypot(e.x - p.x, e.y - p.y) < R), sample = cand.length > 40 ? Array.from({ length: 40 }, () => pick(cand)) : cand, used = [];
-      for (let b = 0; b < G.up.flash && sample.length; b++) {
+      for (let b = 0; b < G.up.flash * (G.evo.storm ? 2 : 1) && sample.length; b++) {
         let best = null, bn = -1;
         for (const e of sample) { if (used.some(u => Math.hypot(u.x - e.x, u.y - e.y) < 90)) continue; let n = 0; for (const o of sample) if ((o.x - e.x) ** 2 + (o.y - e.y) ** 2 < 4900) n++; if (n > bn) { bn = n; best = e; } }
         if (!best) break; used.push({ x: best.x, y: best.y });
@@ -819,9 +885,26 @@ function update(dt) {
   for (const e of G.en) {
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
     e.tm -= dt;
-    if (e.type === 'boss') {
+    if (e.type === 'boss' && e.kind === 'queen') {
+      // Frostkönigin: spinning streams of ice, summons frost shadows
+      e.ph += dt; const a = Math.atan2(dy, dx) + Math.sin(e.ph) * 1.2; if (d > 200) { e.x += Math.cos(a) * e.spd * dt; e.y += Math.sin(a) * e.spd * dt; }
+      if (e.sp > 0) { e.sp -= dt; e.st = (e.st || 0) - dt; if (e.st <= 0) { e.st = .1; const arms = e.hp < e.max / 2 ? 4 : 3; for (let k = 0; k < arms; k++) enemyShot(e.x, e.y, e.ph * 2.2 + k * 6.283 / arms, 170, '#8fe9ff'); } }
+      if (e.tm <= 0) { e.tm = e.hp < e.max / 2 ? 3 : 4.2; e.sp = 1.8; blip(1500, .4, 'sine', .15, -900, true); for (let k = 0; k < 4; k++) G.en.push(mkEnemy('frost', e.x + rnd(-60, 60), e.y + rnd(-60, 60))); }
+    } else if (e.type === 'boss' && e.kind === 'king') {
+      // Schattenkönig: teleports next to you, then fires rings
+      e.ph += dt; e.x += ux * e.spd * .6 * dt; e.y += uy * e.spd * .6 * dt; e.blink = Math.max(0, (e.blink || 0) - dt);
+      if (e.tm <= 0) { e.tm = e.hp < e.max / 2 ? 3.2 : 4.5; const a = Math.random() * 6.283; e.x = p.x + Math.cos(a) * 280; e.y = p.y + Math.sin(a) * 280; e.blink = .4; e.rq = e.hp < e.max / 2 ? [.45, .95] : [.45]; blip(90, .5, 'sawtooth', .2, 200, true); }
+      if (e.rq && e.rq.length) { e.rq = e.rq.map(v => v - dt); if (e.rq[0] <= 0) { e.rq.shift(); const off = Math.random() * 6; for (let i = 0; i < 20; i++) enemyShot(e.x, e.y, off + i / 20 * 6.283, 160, '#ff5f8f'); } }
+    } else if (e.type === 'boss') {
       e.ph += dt; const a = Math.atan2(dy, dx) + Math.sin(e.ph * 1.3) * 0.9; e.x += Math.cos(a) * e.spd * dt; e.y += Math.sin(a) * e.spd * dt;
       if (e.tm <= 0) { e.tm = e.hp < e.max / 2 ? 2.6 : 3.8; const off = Math.random() * 6; for (let i = 0; i < 16; i++) enemyShot(e.x, e.y, off + i / 16 * 6.283, 150); blip(200, .3, 'square', .15, -100, true); }
+    } else if (e.type === 'phantom') {
+      // phantom: blinks next to you every few seconds
+      e.x += ux * e.spd * dt; e.y += uy * e.spd * dt; e.blink = Math.max(0, (e.blink || 0) - dt);
+      if (e.tm <= 0 && d < 500) { e.tm = rnd(3.5, 5); const a = Math.random() * 6.283; e.x = p.x + Math.cos(a) * 90; e.y = p.y + Math.sin(a) * 90; e.blink = .35; }
+    } else if (e.type === 'frost') {
+      e.x += ux * e.spd * dt; e.y += uy * e.spd * dt;
+      if (e.tm <= 0 && d < 380) { e.tm = rnd(3, 4); enemyShot(e.x, e.y, Math.atan2(dy, dx), 150, '#8fe9ff'); }
     } else if (e.type === 'knight') {
       if (e.wind > 0) { e.wind -= dt; if (e.wind <= 0) { e.dash = .55; e.dx = ux; e.dy = uy; } }
       else if (e.dash > 0) { e.dash -= dt; e.x += e.dx * 520 * dt; e.y += e.dy * 520 * dt; }
@@ -841,7 +924,7 @@ function update(dt) {
       const b = grid.get((gx + ix) + ',' + (gy + iy)); if (!b) continue;
       for (const o of b) { if (o === e) continue; const ox = e.x - o.x, oy = e.y - o.y, rr = e.r + o.r, dd = ox * ox + oy * oy; if (dd < rr * rr && dd > 0.01) { const l = Math.sqrt(dd), push = (rr - l) * 0.25; e.x += ox / l * push; e.y += oy / l * push; } }
     }
-    if (d < e.r + 12 && G.shield <= 0) { p.hp -= e.dmg * dt * (e.dash > 0 ? 2 : 1); if (p.hurt <= 0) { p.hurt = .25; blip(140, .1, 'sawtooth', .15, -40); } }
+    if (d < e.r + 12 && G.shield <= 0) { if (e.type === 'frost') p.slow = 1.2; p.hp -= e.dmg * dt * (e.dash > 0 ? 2 : 1); if (p.hurt <= 0) { p.hurt = .25; blip(140, .1, 'sawtooth', .15, -40); } }
     if (d > 1600 && e.type !== 'boss' && e.type !== 'knight') { e.hp = 0; e.silent = true; }
   }
   const born = [];
@@ -889,7 +972,7 @@ function runChest(kind) {
 function draw() {
   const p = G ? G.p : { x: 0, y: 0, hurt: 0 }, t = performance.now() / 1000, cos = curCos();
   cx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  cx.fillStyle = '#17233d'; cx.fillRect(0, 0, W, H);
+  const A = AR(); cx.fillStyle = A.bg; cx.fillRect(0, 0, W, H);
   const sh = G && G.shake ? (Math.random() - .5) * 8 : 0;
   const camX = p.x - W / 2 / SC, camY = p.y - H / 2 / SC;
   const world = () => cx.setTransform(DPR * SC, 0, 0, DPR * SC, -camX * DPR * SC + sh, -camY * DPR * SC + sh);
@@ -898,23 +981,30 @@ function draw() {
   for (let ty = y0; ty < y1; ty++) for (let tx = x0; tx < x1; tx++) {
     const h = hash(tx, ty), gx = tx * ts + hash(tx + 7, ty) * ts, gy = ty * ts + hash(tx, ty + 7) * ts;
     if (h < .18) {
-      cx.fillStyle = '#0c1426'; cx.beginPath(); cx.ellipse(gx, gy + 8, 22, 8, 0, 0, 7); cx.fill();
-      cx.fillStyle = '#4a2f22'; cx.fillRect(gx - 3, gy - 6, 6, 12);
-      cx.fillStyle = '#1d3a3f'; cx.beginPath(); cx.moveTo(gx, gy - 60); cx.lineTo(gx + 24, gy); cx.lineTo(gx - 24, gy); cx.fill();
-      cx.fillStyle = '#285049'; cx.beginPath(); cx.moveTo(gx, gy - 80); cx.lineTo(gx + 17, gy - 36); cx.lineTo(gx - 17, gy - 36); cx.fill();
+      cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.ellipse(gx, gy + 8, 22, 8, 0, 0, 7); cx.fill();
+      if (A.deco === 'tree') {
+        cx.fillStyle = '#4a2f22'; cx.fillRect(gx - 3, gy - 6, 6, 12);
+        cx.fillStyle = A.c1; cx.beginPath(); cx.moveTo(gx, gy - 60); cx.lineTo(gx + 24, gy); cx.lineTo(gx - 24, gy); cx.fill();
+        cx.fillStyle = A.c2; cx.beginPath(); cx.moveTo(gx, gy - 80); cx.lineTo(gx + 17, gy - 36); cx.lineTo(gx - 17, gy - 36); cx.fill();
+      } else if (A.deco === 'ice') {
+        for (const [dx, hh, w] of [[-10, 34, 9], [4, 56, 12], [16, 28, 8]]) { cx.fillStyle = A.c1; cx.beginPath(); cx.moveTo(gx + dx - w, gy + 4); cx.lineTo(gx + dx, gy - hh); cx.lineTo(gx + dx + w, gy + 4); cx.fill(); cx.fillStyle = A.c2; cx.beginPath(); cx.moveTo(gx + dx, gy - hh); cx.lineTo(gx + dx + w, gy + 4); cx.lineTo(gx + dx + w * .3, gy + 4); cx.fill(); }
+      } else {
+        const hh = 30 + hash(tx + 3, ty) * 40; cx.fillStyle = A.c1; cx.fillRect(gx - 11, gy - hh, 22, hh + 4); cx.fillStyle = A.c2; cx.fillRect(gx - 14, gy - hh - 7, 28, 8); cx.fillStyle = 'rgba(0,0,0,.25)'; for (let k = 0; k < 3; k++) cx.fillRect(gx - 8 + k * 7, gy - hh + 4, 2, hh - 6);
+      }
     } else if (h < .45) {
-      cx.strokeStyle = '#2c4a52'; cx.lineWidth = 2; cx.beginPath();
+      cx.strokeStyle = A.grass; cx.lineWidth = 2; cx.beginPath();
       for (let k = -1; k <= 1; k++) { cx.moveTo(gx + k * 4, gy); cx.lineTo(gx + k * 6, gy - 9 + Math.abs(k) * 3); } cx.stroke();
     } else if (h < .5) {
       cx.fillStyle = '#d9d2ff'; cx.fillRect(gx - 1.5, gy - 6, 3, 6);
-      cx.fillStyle = '#6fd6c8'; cx.beginPath(); cx.ellipse(gx, gy - 6, 6, 4, 0, Math.PI, 0); cx.fill();
-    } else if (h < .56) { cx.fillStyle = '#26344f'; cx.beginPath(); cx.ellipse(gx, gy, 7, 4, 0, 0, 7); cx.fill(); }
+      cx.fillStyle = A.fl; cx.beginPath(); cx.ellipse(gx, gy - 6, 6, 4, 0, Math.PI, 0); cx.fill();
+    } else if (h < .56) { cx.fillStyle = A.stone; cx.beginPath(); cx.ellipse(gx, gy, 7, 4, 0, 0, 7); cx.fill(); }
   }
   if (G) {
     for (const g of G.gems) { cx.fillStyle = g.big ? '#ffe7a8' : '#ffc86b'; const s = g.big ? 6 : 4; cx.beginPath(); cx.moveTo(g.x, g.y - s); cx.lineTo(g.x + s * .7, g.y); cx.lineTo(g.x, g.y + s); cx.lineTo(g.x - s * .7, g.y); cx.fill(); }
     for (const c of G.chests) drawChest(c.x, c.y - Math.abs(Math.sin(c.t * 4)) * 6, c.kind);
     const ar = auraR();
     if (ar) { const gr = cx.createRadialGradient(p.x, p.y, ar * .4, p.x, p.y, ar); const col = G.shield > 0 ? '255,240,180' : cos.glow; gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(.85, `rgba(${col},.18)`); gr.addColorStop(1, `rgba(${col},.5)`); cx.fillStyle = gr; cx.beginPath(); cx.arc(p.x, p.y, ar, 0, 7); cx.fill(); }
+    if (G.trail.length) for (const q of G.trail) { cx.fillStyle = `rgba(255,${150 + q.life * 60 | 0},60,${Math.min(.7, q.life * .6)})`; cx.beginPath(); cx.arc(q.x, q.y, 10 + q.life * 6, 0, 7); cx.fill(); }
     for (const e of G.en) drawEnemy(e);
     cx.fillStyle = '#fff1c4';
     for (const s of G.sp) { cx.beginPath(); cx.arc(s.x, s.y, 4, 0, 7); cx.fill(); }
@@ -946,7 +1036,7 @@ function draw() {
       cx.fillStyle = (e.wind > 0 && Math.sin(G.t * 40) > 0) ? '#fff' : e.eye;
       for (const k of [-1, 1]) { cx.beginPath(); cx.ellipse(e.x + k * e.r * .35, e.y - e.r * .15, s * 1.1, s * 1.4 * bl, 0, 0, 7); cx.fill(); }
     }
-    for (const s of G.shots) { cx.fillStyle = 'rgba(160,90,255,.35)'; cx.beginPath(); cx.arc(s.x, s.y, 11, 0, 7); cx.fill(); cx.fillStyle = '#d6b8ff'; cx.beginPath(); cx.arc(s.x, s.y, 5, 0, 7); cx.fill(); cx.fillStyle = '#1a0b33'; cx.beginPath(); cx.arc(s.x, s.y, 2.5, 0, 7); cx.fill(); }
+    for (const s of G.shots) { cx.fillStyle = s.c ? s.c + '59' : 'rgba(170,90,255,.38)'; cx.beginPath(); cx.arc(s.x, s.y, 11, 0, 7); cx.fill(); cx.fillStyle = s.c || '#d6b8ff'; cx.beginPath(); cx.arc(s.x, s.y, 5, 0, 7); cx.fill(); cx.fillStyle = '#1a0b33'; cx.beginPath(); cx.arc(s.x, s.y, 2.5, 0, 7); cx.fill(); }
     for (const s of G.sp) { cx.fillStyle = 'rgba(255,220,140,.35)'; cx.beginPath(); cx.arc(s.x, s.y, 9, 0, 7); cx.fill(); }
     for (const c of G.chests) { cx.fillStyle = c.kind === 'mythic' ? 'rgba(255,79,123,.3)' : 'rgba(255,210,63,.25)'; cx.beginPath(); cx.arc(c.x, c.y - 4, 28, 0, 7); cx.fill(); }
     for (const b of G.bolts) { cx.strokeStyle = `rgba(220,235,255,${b.life * 4})`; cx.lineWidth = 3; cx.shadowColor = '#9fd0ff'; cx.shadowBlur = 12; cx.beginPath(); b.pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.stroke(); cx.shadowBlur = 0; }
@@ -980,7 +1070,14 @@ function drawChest(x, y, kind) {
 }
 function drawEnemy(e) {
   const w = Math.sin(e.wob) * .12;
-  if (e.type === 'boss') {
+  if (e.blink > 0) { cx.strokeStyle = `rgba(255,157,226,${e.blink * 2})`; cx.lineWidth = 3; cx.beginPath(); cx.arc(e.x, e.y, e.r + 20 * (1 - e.blink * 2), 0, 7); cx.stroke(); }
+  if (e.type === 'boss' && e.kind === 'queen') {
+    cx.fillStyle = '#a9d6f2'; for (let k = -2; k <= 2; k++) { cx.beginPath(); cx.moveTo(e.x + k * 14 - 7, e.y - e.r + 6); cx.lineTo(e.x + k * 14, e.y - e.r - 22 - (2 - Math.abs(k)) * 10); cx.lineTo(e.x + k * 14 + 7, e.y - e.r + 6); cx.fill(); }
+    cx.fillStyle = 'rgba(191,243,255,.25)'; for (const k of [-1, 1]) { cx.beginPath(); cx.ellipse(e.x + k * 58, e.y + 6, 40, 22, k * .4, 0, 7); cx.fill(); }
+  } else if (e.type === 'boss' && e.kind === 'king') {
+    cx.fillStyle = '#3a1240'; cx.beginPath(); cx.moveTo(e.x - e.r, e.y); cx.quadraticCurveTo(e.x, e.y + e.r * 2.6 + Math.sin(e.ph * 3) * 8, e.x + e.r, e.y); cx.fill();
+    cx.fillStyle = '#ffd23f'; cx.beginPath(); cx.moveTo(e.x - 26, e.y - e.r + 8); cx.lineTo(e.x - 26, e.y - e.r - 14); cx.lineTo(e.x - 13, e.y - e.r - 4); cx.lineTo(e.x, e.y - e.r - 20); cx.lineTo(e.x + 13, e.y - e.r - 4); cx.lineTo(e.x + 26, e.y - e.r - 14); cx.lineTo(e.x + 26, e.y - e.r + 8); cx.fill();
+  } else if (e.type === 'boss') {
     const f = Math.sin(e.ph * 10) * .35;
     cx.fillStyle = '#1d1838';
     for (const k of [-1, 1]) { cx.beginPath(); cx.ellipse(e.x + k * 60, e.y - 10, 62, 40 * (1 + f * .3), k * (.5 + f), 0, 7); cx.fill(); }
@@ -991,8 +1088,11 @@ function drawEnemy(e) {
   cx.fillStyle = e.hit ? '#fff3d6' : e.col;
   cx.beginPath(); cx.ellipse(e.x, e.y, e.r * (1 + w), e.r * (1 - w), 0, 0, 7); cx.fill();
   cx.beginPath(); cx.moveTo(e.x - e.r * .8, e.y + e.r * .3); cx.quadraticCurveTo(e.x, e.y + e.r * 1.7 + Math.sin(e.wob * 2) * 4, e.x + e.r * .8, e.y + e.r * .3); cx.fill();
+  if (e.type === 'frost') { cx.fillStyle = '#bff3ff'; for (let k = 0; k < 3; k++) { cx.beginPath(); cx.moveTo(e.x - 8 + k * 8 - 3, e.y - e.r + 2); cx.lineTo(e.x - 8 + k * 8, e.y - e.r - 8); cx.lineTo(e.x - 8 + k * 8 + 3, e.y - e.r + 2); cx.fill(); } }
+  if (e.type === 'phantom') { cx.globalAlpha = .55 + .35 * Math.sin(e.wob * 2); }
   if (e.type === 'spitter') { cx.fillStyle = '#3d5a3f'; cx.beginPath(); cx.arc(e.x, e.y + e.r * .45, e.r * .35, 0, 7); cx.fill(); }
   if (e.type === 'splitter') { cx.strokeStyle = '#ffa94d'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(e.x, e.y - e.r); cx.lineTo(e.x + 3, e.y); cx.lineTo(e.x - 2, e.y + e.r * .8); cx.stroke(); }
+  cx.globalAlpha = 1;
   if (e.type === 'elite') { cx.fillStyle = '#ffd23f'; cx.fillRect(e.x - 6, e.y + e.r * .2, 12, 9); }
   if (e.type === 'elite') { cx.fillStyle = 'rgba(0,0,0,.5)'; cx.fillRect(e.x - e.r, e.y - e.r - 12, e.r * 2, 4); cx.fillStyle = e.eye; cx.fillRect(e.x - e.r, e.y - e.r - 12, e.r * 2 * Math.max(0, e.hp / e.max), 4); }
 }
@@ -1030,11 +1130,34 @@ function renderMenu() {
   $('coinMenu').textContent = save.coins; $('rankN').textContent = 'Rang: ' + rankOf();
   const po = save.pass.lvl - save.pass.claimed; $('passBadge').textContent = po; show('passBadge', po > 0);
   $('outfitN').textContent = c.n; $('outfitN').style.color = RAR[c.r].c;
+  renderArea();
+  const dc = save.chal.day === dayKey(new Date()) && save.chal.done; $('chalBtn').textContent = dc ? '✓ Challenge geschafft' : '🎯 Tages-Challenge';
   $('rKills').textContent = save.best; $('rTime').textContent = fmt(save.bestT); $('rWins').textContent = save.wins;
   const n = save.inv.normal + save.inv.mythic + (save.chestAt <= Date.now() ? 1 : 0);
   $('chestBadge').textContent = n; show('chestBadge', n > 0);
 }
-function goMenu() { tutHide(); ['over', 'shop', 'ward', 'chestsOv', 'passOv', 'rankOv'].forEach(i => show(i, false)); stopTally(); renderMenu(); show('menu', true); state = 'menu'; G = null; }
+function renderArea() {
+  const i = save.area, A = AREAS[i], open = areaOpen(i);
+  $('aName').textContent = (open ? '' : '🔒 ') + A.n; $('aInfo').textContent = open ? (i ? `Schatten stärker · +${Math.round((A.coin - 1) * 100)} % Münzen · Boss: ${A.bossN}` : `Boss: ${A.bossN}`) + (save.areaWon[i] ? ' · ✓ besiegt' : '') : A.lock;
+  $('play').disabled = !open; $('play').textContent = open ? 'Spielen' : '🔒 Gesperrt'; $('aPrev').disabled = i === 0; $('aNext').disabled = i === AREAS.length - 1;
+}
+$('aPrev').onclick = () => { if (save.area > 0) { save.area--; persist(); renderArea(); blip(700, .05, 'triangle', .12, 0, true); } };
+$('aNext').onclick = () => { if (save.area < AREAS.length - 1) { save.area++; persist(); renderArea(); blip(800, .05, 'triangle', .12, 0, true); } };
+function renderChal() {
+  const C = todayChal(), done = save.chal.day === dayKey(new Date()) && save.chal.done;
+  $('chalDate').textContent = 'Heute: ' + new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('chalList').innerHTML = C.map(c => `<div><b>${c.n}</b><small>${c.d}</small></div>`).join('');
+  $('chalGoal').innerHTML = done ? 'Heute schon geschafft! Morgen gibt es neue Regeln.' : 'Überlebe <b>3 Minuten</b> im Nachtwald. Belohnung: <b class="gold">300 Münzen</b> und eine <b style="color:var(--r3)">mythische Kiste</b>.';
+}
+$('chalBtn').onclick = () => { audioOn(); show('menu', false); renderChal(); show('chalOv', true); state = 'chalOv'; };
+$('chalBack').onclick = () => { show('chalOv', false); goMenu(); };
+$('chalGo').onclick = () => { show('chalOv', false); startRun(todayChal().map(c => c.id)); };
+function chalWon() {
+  G.chalDone = true; const first = !(save.chal.day === dayKey(new Date()) && save.chal.done);
+  if (first) { save.chal = { day: dayKey(new Date()), done: 1 }; save.coins += 300; save.inv.mythic++; persist(); toast('Herausforderung geschafft! +300 Münzen, mythische Kiste'); } else toast('Herausforderung geschafft!');
+  arp([660, 880, 1100, 1320, 1760]);
+}
+function goMenu() { tutHide(); show('chalbar', false); ['over', 'shop', 'ward', 'chestsOv', 'passOv', 'rankOv', 'chalOv'].forEach(i => show(i, false)); stopTally(); renderMenu(); show('menu', true); state = 'menu'; G = null; }
 
 /* ---------- wardrobe ---------- */
 function renderWard() {
@@ -1120,26 +1243,32 @@ $('openMyth').onclick = () => { if (!save.inv.mythic || wheelBusy) return; save.
 
 /* ---------- flow ---------- */
 function resetSticks() { mv.on = aim.on = false; mv.id = aim.id = -1; }
-function startRun() {
+function startRun(chal) {
+  if (!Array.isArray(chal)) chal = null;
+  if (!chal && !areaOpen(save.area)) return;
   audioOn(); stopTally();
   ['menu', 'over', 'shop', 'ward', 'chestsOv'].forEach(i => show(i, false));
   Poki.commercial(() => setMute(true)).then(() => {
-    setMute(save.muted); newRun(); hudCache = ''; $('boss').style.display = 'none'; resetSticks();
+    setMute(save.muted); newRun(chal); hudCache = ''; $('boss').style.display = 'none'; resetSticks();
+    show('chalbar', !!chal); if (chal) $('chalbar').textContent = '🎯 ' + todayChal().map(c => c.n).join(' + ') + ' · überlebe 3:00';
+    if (!chal && G.area) toast(AREAS[G.area].n);
     show('hud', true); show('pw', true); state = 'play'; Poki.start(); tutStart();
   });
 }
 let choices = [];
+const upPool = () => UPS.filter(u => G.up[u.id] < u.max && !(has('sparks') && (u.id === 'flash' || u.id === 'aura')));
 function openLevelUp() {
-  const pool = UPS.filter(u => G.up[u.id] < u.max);
-  if (!pool.length) { toast('Alles voll! Belohnungskiste'); runChest('normal'); return; }
+  const pool = upPool(), evos = EVOS.filter(evoReady);
+  if (!pool.length && !evos.length) { toast('Alles voll! Belohnungskiste'); runChest('normal'); return; }
   state = 'levelup'; Poki.stop(); resetSticks(); blip(660, .25, 'triangle', .25, 500, true);
-  choices = []; while (choices.length < 3 && pool.length) choices.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
-  $('ups').innerHTML = choices.map((u, i) => `<button class="up" data-i="${i}"><span class="ico">${u.i}</span><span><b>${u.n}</b><small>${u.d}</small>${pips(G.up[u.id] + 1, u.max)}</span></button>`).join('');
-  $('reroll').disabled = G.rerolled || UPS.filter(u => G.up[u.id] < u.max).length <= 3;
+  choices = evos.slice(0, 3).map(v => ({ ...v, evo: 1 })); while (choices.length < 3 && pool.length) choices.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
+  $('ups').innerHTML = choices.map((u, i) => u.evo ? `<button class="up evo" data-i="${i}"><span class="ico">${u.i}</span><span><span class="evtag">ENTWICKLUNG</span><b>${u.n}</b><small>${u.d} · aus ${upName(u.a)} + ${upName(u.b)}</small></span></button>` : `<button class="up" data-i="${i}"><span class="ico">${u.i}</span><span><b>${u.n}</b><small>${u.d}</small>${pips(G.up[u.id] + 1, u.max)}</span></button>`).join('');
+  $('reroll').disabled = G.rerolled || upPool().length <= 3;
   show('levelup', true);
 }
 $('ups').addEventListener('click', ev => {
   const b = ev.target.closest('.up'); if (!b) return; const u = choices[+b.dataset.i]; if (!u) return;
+  if (u.evo) { G.evo[u.id] = 1; toast(u.n + '!'); arp([523, 659, 784, 1046, 1318], 70); show('levelup', false); hudCache = ''; state = 'play'; Poki.start(); return; }
   G.up[u.id]++; if (u.id === 'wax') { G.p.hpMax += 20; G.p.hp = G.p.hpMax; } if (u.id === 'ammo') G.ammo++; if (u.id === 'flash') G.flashT = Math.min(G.flashT, 1);
   show('levelup', false); hudCache = ''; state = 'play'; Poki.start();
 });
@@ -1152,7 +1281,7 @@ $('quit').onclick = () => { show('paused', false); endRun(false); };
 function die() { Poki.stop(); resetSticks(); blip(220, .6, 'sawtooth', .3, -160, true); if (!G.revived) { state = 'revive'; show('revive', true); } else endRun(false); }
 $('doRevive').onclick = () => { Poki.rewarded('medium', () => setMute(true)).then(ok => { setMute(save.muted); show('revive', false); if (ok) { G.revived = true; G.p.hp = G.p.hpMax; G.shield = 2; G.shots.length = 0; for (const e of G.en) if (e.type !== 'boss' && e.type !== 'knight' && Math.hypot(e.x - G.p.x, e.y - G.p.y) < 260) { e.hp = 0; e.silent = true; } state = 'play'; Poki.start(); toast('Das Licht brennt wieder!'); } else endRun(false); }); };
 $('noRevive').onclick = () => { show('revive', false); endRun(false); };
-function win() { G.won = true; state = 'won'; Poki.stop(); addWax(300); G.mythicEarned++; G.boss = null; setTimeout(() => { $('boss').style.display = 'none'; show('endlessOv', true); }, 700); }
+function win() { G.won = true; state = 'won'; Poki.stop(); addWax(300); G.mythicEarned++; G.boss = null; if (!G.chal) { const nw = !save.areaWon[G.area]; save.areaWon[G.area] = 1; persist(); if (nw && AREAS[G.area + 1]) setTimeout(() => toast('Neues Gebiet frei: ' + AREAS[G.area + 1].n + '!'), 900); } setTimeout(() => { $('boss').style.display = 'none'; show('endlessOv', true); }, 700); }
 $('goEndless').onclick = () => { show('endlessOv', false); G.endless = true; G.t = Math.max(G.t, 300); hudCache = ''; state = 'play'; Poki.start(); toast('Die ewige Nacht beginnt'); };
 $('endWin').onclick = () => { show('endlessOv', false); endRun(true); };
 
@@ -1162,14 +1291,15 @@ function stopTally() { if (tally) { tally.cancel = true; tally = null; } }
 function endRun(won) {
   tutHide();
   state = 'over'; Poki.stop(); resetSticks(); ['hud', 'pw', 'levelup', 'wheelOv'].forEach(i => show(i, false));
-  const wax = Math.floor(G.wax), rb = RANKS[rankIdx()].b; runCoins = Math.floor(wax / 10 * (1 + rb / 100));
+  const wax = Math.floor(G.wax), rb = RANKS[rankIdx()].b, am = AREAS[G.area].coin; runCoins = Math.floor(wax / 10 * (1 + rb / 100) * am);
   const prevBest = save.best, prevT = save.bestT, prevRank = rankIdx(), prevPass = save.pass.lvl;
   save.coins += runCoins; save.best = Math.max(save.best, G.kills); save.bestT = Math.max(save.bestT, G.t); if (won || G.won) save.wins++;
   save.total = (save.total || 0) + G.kills;
   const pxp = G.kills + Math.floor(G.t) * 2 + G.lvl * 10 + (G.won ? 400 : 0);
   addPassXp(pxp); if (G.passBonus) save.pass.lvl = Math.min(PASS_MAX, save.pass.lvl + G.passBonus);
   save.inv.mythic += G.mythicEarned; persist(); checkRankReward();
-  $('rateL').textContent = '10 Wachs = 1 Münze' + (rb ? ` · +${rb} % Rang-Bonus` : '');
+  $('rateL').textContent = '10 Wachs = 1 Münze' + (rb ? ` · +${rb} % Rang-Bonus` : '') + (am > 1 ? ` · +${Math.round((am - 1) * 100)} % ${AREAS[G.area].n}` : '');
+  show('chalbar', false);
   const passTxt = `Sammler-Pass +${pxp} XP` + (G.passBonus ? ' +5 Stufen' : '') + (save.pass.lvl > prevPass ? ` · Stufe ${prevPass} → ${save.pass.lvl}` : '') + (rankIdx() > prevRank ? ` · Neuer Rang: ${rankOf()}!` : '');
   $('passLine').textContent = '';
   $('overT').textContent = G.endless ? 'Die ewige Nacht' : (won || G.won) ? 'Die Morgendämmerung ist da!' : 'Die Nacht ist vorbei';
@@ -1222,7 +1352,7 @@ function flyCoin() {
 }
 $('overCard').addEventListener('pointerdown', () => { if (tally) tally.skip = true; });
 $('dbl').onclick = () => { $('dbl').disabled = true; Poki.rewarded('small', () => setMute(true)).then(ok => { setMute(save.muted); if (ok) { save.coins += runCoins; persist(); $('cCoin').textContent = runCoins * 2; $('dbl').textContent = 'Verdoppelt!'; for (let i = 0; i < 12; i++) setTimeout(flyCoin, i * 50); arp([1320, 1760]); } else $('dbl').disabled = false; }); };
-$('again').onclick = startRun; $('play').onclick = startRun; $('toMenu').onclick = goMenu;
+$('again').onclick = () => startRun(G && G.chal); $('play').onclick = () => startRun(); $('toMenu').onclick = goMenu;
 
 /* ---------- upgrades shop ---------- */
 function renderShop() {
@@ -1255,6 +1385,7 @@ const HELP = [
   { h: 'Laufen und Schießen', b: '<ul><li><b>PC:</b> WASD laufen, Mausklick schießt in Richtung Maus, Leertaste = Auto-Aim</li><li><b>Handy:</b> links ziehen = laufen, rechts ziehen und loslassen = zielen, rechts tippen = Auto-Aim</li><li>Du hast <b>3 Schüsse</b> (Balken über dem Kopf). Sie laden sich nacheinander wieder auf.</li></ul>' },
   { h: 'Wachs und Level-ups', b: '<ul><li>Schatten lassen <b>Wachs</b> fallen. Lauf drüber zum Einsammeln.</li><li>Wachs gibt XP. Bei jedem <b>Level-up</b> wählst du 1 von 3 Verbesserungen, zum Beispiel mehr Schüsse oder Blitze.</li><li>Kisten im Lauf öffnen sich mit dem Glücksrad.</li></ul>' },
   { h: 'Superkräfte und Boss', b: '<ul><li>Unten sind 3 <b>Superkräfte</b> (Tasten 1, 2, 3), ab Level 10, 15 und 25. Sie kosten Wachs aus dem Lauf.</li><li>Bei 2:30 kommt der <b>Schattenritter</b>, bei 5:00 die <b>Große Motte</b>.</li><li>Danach kannst du in der <b>Ewigen Nacht</b> weiterspielen.</li><li>Am Ende: <b>10 Wachs = 1 Münze</b></li></ul>' },
+  { h: 'Entwicklungen, Gebiete, Herausforderung', b: '<ul><li><b>Entwicklungen:</b> Sind zwei passende Upgrades voll, kannst du sie zu einer Super-Waffe verschmelzen (goldene Karte beim Level-up). Zum Beispiel Funkenflug + Heißes Licht = Sonnenfunken.</li><li><b>Gebiete:</b> Besiege den Boss, um das nächste Gebiet freizuschalten: Nachtwald, Eishöhle, Ruinen. Jedes hat eigene Schatten, einen eigenen Boss und mehr Münzen.</li><li><b>Tägliche Herausforderung:</b> jeden Tag zwei neue Regeln. Überlebe 3 Minuten für 300 Münzen und eine mythische Kiste.</li></ul>' },
   { h: 'Fortschritt', b: '<ul><li><b>Münzen:</b> dauerhafte Upgrades, Outfits in der Garderobe, Kisten mit Glücksrad</li><li><b>Sammler-Pass:</b> 100 Stufen mit Belohnungen</li><li><b>Ränge:</b> mehr Münzen und Extras (Rang antippen)</li><li>Jeden Tag gibt es eine <b>tägliche Belohnung</b></li></ul>' }
 ];
 
@@ -1324,7 +1455,7 @@ function frame(now) {
 checkRankReward(); renderMenu(); checkDaily();
 Poki.ready.then(() => Poki.loaded());
 requestAnimationFrame(frame);
-if (location.hash === '#debug') window.__gk = { Tut, get G() { return G; }, save, shoot, usePower, openWheel, persist };
+if (location.hash === '#debug') window.__gk = { Tut, get G() { return G; }, get state() { return state; }, set state(v) { state = v; }, save, shoot, usePower, openWheel, persist, spawnBoss, openLevelUp, EVOS, AREAS, startRun, todayChal, update, keys, UPS, get choices() { return choices; } };
 }
 </script>
 </body>
