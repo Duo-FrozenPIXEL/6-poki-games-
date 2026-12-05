@@ -100,6 +100,40 @@ HTML5 Canvas, eine Datei, keine externen Dateien, gleicher Poki-SDK-Wrapper wie 
 - [ ] Testen auf iOS Safari, Android Chrome, Desktop
 - [ ] Upload, Player Fit Test, Soft Release, Global Release
 
+## Runde 2 (Leons Feedback: zu eintönig)
+
+**Mini-Aufgaben an Stationen** (Leertaste, E oder der orange Knopf auf dem Handy):
+- Eis wird von Hand gekugelt: 3× tippen = 1 Eis
+- Torte muss verziert werden: 3× tippen, wenn der Strich im grünen Feld ist
+- Die Kakaomaschine klemmt ab und zu: 5× tippen zum Reparieren
+- Kuchen verbrennt, wenn er zu lange im Ofen bleibt: 4× tippen zum Putzen
+- Tee wird bitter, wenn er länger als 12 s wartet
+
+**Spielerprofil** (wie Brawl Stars): Rang-Abzeichen, Outfit-Vorschau und Online-Name. Der Name wird aus zwei Listen zusammengesetzt
+(zum Beispiel „Honighase“), so gibt es keine Schimpfwörter und keinen Chat (Poki-Regel). 11 Namenseffekte von 50 bis 5.000 Münzen:
+Farben, Regenbogen, Welle, Glitzer, Feuer, Neon, Galaxie.
+
+**Backwettbewerb** (echtes 1 gegen 1):
+- Turnierbaum mit 16 Bäckern: Achtelfinale, Viertelfinale, Halbfinale, Finale. Der Baum wird vor und nach jedem Duell gezeigt, im Spiel stehen Runde und Zähler oben.
+- Wer zuerst 50 Gäste bedient, kommt weiter. Zähler für dich und den Gegner: wie viele Gäste noch fehlen.
+- Keine Upgrades: keine Level-ups, keine Shop-Boni, keine Bienen. Alle Stationen offen, 3 Sachen tragen, Superkräfte ja.
+- Jede Runde ein anderer Hintergrund: Morgenwiese, Kirschblütenhain, Abendrot-Bucht, Sternennacht-Finale.
+- Finale mit Hindernissen: Pfützen bremsen, eine Katze liegt im Weg, Windböen schieben dich.
+- Sabotagen mit Trinkgeld: Geist 40 (schmeißt 5 s das Getragene runter), Rattenplage 60 (Ratten blockieren Stationen, drüberlaufen verjagt sie),
+  Gäste-Flucht 90 (10 s keine Gäste), Lähmung 70 (15 s halb so schnell). Je 20 s Abklingzeit.
+- 1. Platz: 1.000 Münzen, 10 Sammler-Pass-Stufen, Rang +1. Trostpreise 40/100/200/400 Münzen je nach Runde.
+- Technik: Poki netlib (WebRTC peer to peer, Signaling kostenlos von Poki). Findet sich in 20 s kein Spieler, springt ein als „Bot“ markierter Gegner ein.
+
+**Party-Modus**: 2 bis 4 Freunde über einen Raumcode in einem gemeinsamen Café. Geteilte Herzen und geteiltes Trinkgeld, alle Stationen offen,
+keine Upgrades. Der Host rechnet das Café und schickt es an alle. Am Ende bekommt jeder die vollen Münzen.
+
+- [x] Mini-Aufgaben an Stationen
+- [x] Spielerprofil mit Rang-Abzeichen, Outfit, Name, Namenseffekten
+- [x] Backwettbewerb mit Turnierbaum, Zählern, Hintergründen, Finale-Hindernissen, Sabotagen, Preisen
+- [x] Party-Modus mit Raumcode
+- [x] Zwei Spieler gleichzeitig getestet (zwei Browser-Tabs)
+- [ ] Nach dem Upload: Poki-Spiel-ID in `NET_GAME_ID` eintragen und mit zwei Geräten über das Internet testen
+
 ## Risiken
 
 - **Zu hektisch für Anfänger:** erste Minute mit wenigen Gästen und viel Geduld.
