@@ -187,6 +187,14 @@ input.ci{width:100%;font:inherit;font-size:26px;font-weight:900;letter-spacing:6
 .count{position:fixed;inset:0;display:grid;place-items:center;font-size:130px;font-weight:900;color:#fff;text-shadow:0 6px 0 #e85d84,0 0 30px rgba(232,93,132,.5);z-index:16;pointer-events:none}
 .prize2{font-size:14px;color:#8a6676;margin:4px 0 0}
 @media(max-width:500px){.sab{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 86px);left:50%;transform:translateX(-50%);grid-auto-flow:column;gap:14px}.brk{font-size:9px;gap:3px}.sb{width:48px;height:48px}.sb .g{font-size:21px}.act{width:76px;height:76px}.vsChip .bar2{width:56px}.vsChip .n{max-width:84px}}
+.tut{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 92px);transform:translateX(-50%);width:min(460px,92vw);padding:10px 14px 10px;border-radius:16px;background:rgba(255,255,255,.96);color:#4a2c3a;box-shadow:0 0 0 3px #ff8fab,0 10px 30px rgba(0,0,0,.25);font-size:15px;line-height:1.35;text-align:center;z-index:12;pointer-events:none;animation:tutin .35s}
+.tut .tn{display:block;font-size:11px;font-weight:900;color:#ff8fab;letter-spacing:.5px;margin-bottom:2px}
+.tut button{pointer-events:auto;display:block;margin:6px auto 0;border:0;background:none;color:inherit;opacity:.6;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+@keyframes tutin{from{opacity:0;transform:translate(-50%,-8px)}}
+.helpb{text-align:left;min-height:180px}.helpb ul{margin:8px 0;padding-left:20px}.helpb li{margin:6px 0}
+.hdots{display:flex;justify-content:center;gap:6px;margin:10px 0 0}.hdots i{width:8px;height:8px;border-radius:50%;background:#ff8fab;opacity:.3}.hdots i.on{opacity:1}
+@media(min-width:900px){.tut{left:max(20px,calc(50% - 330px - 300px));bottom:auto;top:50%;transform:translateY(-50%);width:290px;animation:none}}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 </head>
 <body>
@@ -211,6 +219,7 @@ input.ci{width:100%;font:inherit;font-size:26px;font-weight:900;letter-spacing:6
     <div class="recs"><div><b id="rServed">0</b><span>Rekord Gäste</span></div><div><b id="rTips">0</b><span>Rekord Trinkgeld</span></div><div><b id="rWins">0</b><span>Schichten</span></div></div>
     <button class="btn go" id="play">Schicht starten</button>
     <div class="modes"><button class="btn cup" id="cupBtn">🏆 Backwettbewerb</button><button class="btn party" id="partyBtn">🎉 Party</button></div>
+    <button class="btn alt" id="helpBtn">❓ So funktioniert’s</button>
     <div class="tiles">
       <button class="tile" id="tWard"><span class="ti">🎩</span>Garderobe</button>
       <button class="tile" id="tChest"><span class="ti">🎁</span>Kisten<span class="badge hide" id="chestBadge">!</span></button>
@@ -372,6 +381,14 @@ input.ci{width:100%;font:inherit;font-size:26px;font-weight:900;letter-spacing:6
 <div class="count hide" id="count">3</div>
 
 <div id="adv">Hier läuft auf Poki eine Werbung.<br>(Test-Modus ohne Poki SDK)</div>
+<div class="tut hide" id="tut"><span class="tn" id="tutN"></span><span id="tutT"></span><button id="tutSkip">Anleitung überspringen</button></div>
+<div class="ov hide" id="helpOv"><div class="card">
+  <h2 id="helpH">Anleitung</h2>
+  <div class="helpb" id="helpB"></div>
+  <div class="hdots" id="hDots"></div>
+  <div class="row2"><button class="btn alt" id="hPrev">Zurück</button><button class="btn" id="hNext">Weiter</button></div>
+  <button class="btn alt hide" id="hReplay">Geführte Anleitung nochmal spielen</button>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -845,6 +862,7 @@ function spawnTick(dt) {
     if (G.spawnT <= 0) G.spawnT = spawnCustomer(Math.random() < .12 ? 'vip' : 'normal') ? Math.max(1.3, 2.5 - G.round * .3) : .4;
     return;
   }
+  if (Tut.i >= 0 && Tut.i < 4) return; // first guest of the guided tutorial comes alone
   if (G.t < shiftEnd || G.endless) {
     G.spawnT -= dt;
     let iv = G.t < 25 ? 5 : Math.max(1.5, 5.2 - G.t / 45); if (G.t > 200 && G.t < shiftEnd) iv = 1.3; if (G.endless) iv = Math.max(1, 2.2 - (G.t - shiftEnd) / 200);
@@ -1128,7 +1146,7 @@ function renderMenu() {
   const n = save.inv.normal + save.inv.mythic + (save.chestAt <= Date.now() ? 1 : 0); $('chestBadge').textContent = n; show('chestBadge', n > 0);
   const po = save.pass.lvl - save.pass.claimed; $('passBadge').textContent = po; show('passBadge', po > 0);
 }
-function goMenu() { ['over', 'shop', 'ward', 'chestsOv', 'passOv', 'rankOv', 'profOv', 'cupOv', 'vsOv', 'partyOv', 'hud', 'pw', 'sab', 'act', 'count', 'paused', 'banner'].forEach(i => show(i, false)); clearInterval(seekTimer); Net.leave(); stopTally(); renderMenu(); show('menu', true); state = 'menu'; G = null; }
+function goMenu() { tutHide(); ['over', 'shop', 'ward', 'chestsOv', 'passOv', 'rankOv', 'profOv', 'cupOv', 'vsOv', 'partyOv', 'hud', 'pw', 'sab', 'act', 'count', 'paused', 'banner'].forEach(i => show(i, false)); clearInterval(seekTimer); Net.leave(); stopTally(); renderMenu(); show('menu', true); state = 'menu'; G = null; }
 
 /* ---------- wardrobe ---------- */
 function renderWard() {
@@ -1211,7 +1229,7 @@ $('openMyth').onclick = () => { if (!save.inv.mythic || wheelBusy) return; save.
 function startRun() {
   audioOn(); stopTally();
   ['menu', 'over', 'shop', 'ward', 'chestsOv'].forEach(i => show(i, false));
-  Poki.commercial(() => setMute(true)).then(() => { setMute(save.muted); newRun('solo'); hudCache = ''; mv.on = false; show('hud', true); show('pw', true); state = 'play'; Poki.start(); toast('Die Schicht beginnt!'); });
+  Poki.commercial(() => setMute(true)).then(() => { setMute(save.muted); newRun('solo'); hudCache = ''; mv.on = false; show('hud', true); show('pw', true); state = 'play'; Poki.start(); toast('Die Schicht beginnt!'); tutStart(); });
 }
 let choices = [];
 function openLevelUp() {
@@ -1245,6 +1263,7 @@ $('endWin').onclick = () => { show('endlessOv', false); endRun(); };
 let tally = null, runCoins = 0;
 function stopTally() { if (tally) { tally.cancel = true; tally = null; } }
 function endRun() {
+  tutHide();
   state = 'over'; Poki.stop(); mv.on = false; ['hud', 'pw', 'levelup', 'wheelOv', 'sab', 'act', 'paused', 'count'].forEach(i => show(i, false)); const party = G.mode === 'party';
   const tips = Math.floor(G.tips), rb = RANKS[rankIdx()].b; runCoins = Math.floor(tips / 10 * (1 + rb / 100));
   const prevBest = save.best, prevTip = save.bestTip, prevRank = rankIdx(), prevPass = save.pass.lvl;
@@ -1633,6 +1652,47 @@ $('profBack').onclick = () => goMenu();
 sabBtns.forEach((b, i) => b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); useSab(i); }));
 $('act').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); actInput(); });
 
+const after = n => ({ init: () => ({ t0: G.t }), done: b => G.t - b.t0 > n });
+const TUT = [
+  { t: 'Lauf mit <b>WASD</b> oder leg den <b>Daumen</b> auf den Bildschirm und zieh.', init: () => ({ x: G.p.x, y: G.p.y }), done: b => Math.hypot(G.p.x - b.x, G.p.y - b.y) > 60 },
+  { each: () => G.cu.forEach(c => c.pat = c.patMax), t: 'Ein Gast landet mit dem Ballon! In seiner <b>Sprechblase</b> steht, was er möchte.', init: () => { if (!G.cu.length) spawnCustomer('normal'); const c = G.cu[0]; if (c) c.orders = ['kakao']; return { t0: G.t }; }, done: b => G.cu.some(c => c.state === 'wait') || G.t - b.t0 > 5 },
+  { each: () => G.cu.forEach(c => c.pat = c.patMax), t: 'Lauf zur <b>Kakao-Station</b> (rosa Dach, oben links). Du nimmst automatisch, was bestellt ist.', done: () => G.p.carry.length > 0 || G.served > 0 },
+  { each: () => G.cu.forEach(c => c.pat = c.patMax), t: 'Jetzt runter zur <b>Theke</b> und zum Gast. Abgeben geht automatisch.', init: () => ({ s: G.served }), done: b => G.served > b.s },
+  { t: 'Super! Jeder Gast gibt <b>Trinkgeld</b> (oben links). Damit bezahlst du die <b>Superkräfte</b> unten, ab Level 5.', ...after(5) },
+  { t: 'Läuft der <b>Geduldsbalken</b> unter der Bestellung leer, geht der Gast und du verlierst ein <b>Herz</b> ♥.', ...after(5) },
+  { t: 'Manche Stationen brauchen dich: Eis <b>kugeln</b>, Torte <b>verzieren</b>, Maschine <b>reparieren</b>. Dann erscheint der <b>orange Knopf</b> (PC: Leertaste).', ...after(6) },
+  { t: 'Bei jedem <b>Level-up</b> wählst du eine Verbesserung, zum Beispiel neue Stationen oder Helferbienen. Viel Spaß!', ...after(5) }
+];
+const HELP = [
+  { h: 'Worum geht’s?', b: '<p>Du bist <b>Wölkchen</b> und führst ein kleines Café auf einer schwebenden Insel. Tiergäste kommen mit dem Ballon und bestellen Kakao, Kuchen, Eis, Tee oder Torte.</p><p>Bring ihnen alles, bevor ihre <b>Geduld</b> ausgeht. Eine Schicht dauert 4 Minuten.</p>' },
+  { h: 'Laufen und Bedienen', b: '<ul><li><b>Laufen:</b> WASD, Pfeiltasten oder Daumen ziehen</li><li><b>Aufnehmen:</b> Lauf an eine Station. Du nimmst nur, was gerade bestellt ist.</li><li><b>Abgeben:</b> Lauf an der Theke zum Gast</li><li>Läuft die Geduld ab, verlierst du ein Herz. Ohne Herzen ist Feierabend.</li></ul>' },
+  { h: 'Mini-Aufgaben', b: '<ul><li>🍨 <b>Eis:</b> 3× tippen zum Kugeln</li><li>🎂 <b>Torte:</b> 3× tippen, wenn der Strich im grünen Feld ist</li><li>🔧 <b>Kakao:</b> Die Maschine klemmt manchmal, 5× tippen</li><li>🧽 <b>Kuchen:</b> Bleibt er zu lange im Ofen, verbrennt er, 4× tippen zum Putzen</li><li>🍵 <b>Tee:</b> Wird nach 12 s bitter, also schnell abholen</li></ul><p>Tippen = Leertaste oder der orange Knopf.</p>' },
+  { h: 'Level-ups und Superkräfte', b: '<ul><li>Bediente Gäste geben XP. Bei jedem <b>Level-up</b> wählst du 1 von 3 Verbesserungen.</li><li>Unten sind 3 <b>Superkräfte</b> (Tasten 1, 2, 3), ab Level 5, 10 und 15. Sie kosten Trinkgeld.</li><li>Bei 3:20 kommt die <b>Gourmet-Kritikerin</b>. Danach kannst du <b>Überstunden</b> machen.</li><li>Am Ende: <b>10 Trinkgeld = 1 Münze</b></li></ul>' },
+  { h: '🏆 Backwettbewerb', b: '<ul><li>Echtes <b>1 gegen 1</b> gegen andere Spieler, 4 Runden bis zum Finale</li><li>Wer zuerst <b>50 Gäste</b> bedient, kommt weiter. Die Zahlen oben zeigen, wie viele noch fehlen.</li><li>Keine Upgrades: alle Stationen offen, du trägst 3 Sachen</li><li>Kauf mit Trinkgeld <b>Sabotagen</b> (Tasten 4 bis 7): 👻 Geist, 🐀 Ratten, 🏃 Gäste-Flucht, 🐌 Lähmung</li><li>Sieger: <b>1000 Münzen</b>, 10 Pass-Stufen, Rang +1</li></ul>' },
+  { h: '🎉 Party', b: '<ul><li>Einer tippt auf <b>Party erstellen</b> und sagt den anderen den <b>Code</b>.</li><li>Die anderen geben den Code ein und tippen <b>Beitreten</b>.</li><li>2 bis 4 Spieler arbeiten im selben Café. Herzen und Trinkgeld teilt ihr euch.</li><li>Am Ende bekommt jeder die vollen Münzen.</li></ul>' },
+  { h: 'Fortschritt', b: '<ul><li><b>Münzen:</b> Upgrades, Outfits in der Garderobe, Kisten mit Glücksrad</li><li><b>Sammler-Pass:</b> 100 Stufen mit Belohnungen</li><li><b>Ränge:</b> mehr Münzen und Extras (Rang antippen)</li><li><b>Profil</b> oben: Name aussuchen und Namenseffekte kaufen</li><li>Jeden Tag gibt es eine <b>tägliche Belohnung</b></li></ul>' }
+];
+
+/* ---------- tutorial: guided first run, plus how-to pages in the menu ---------- */
+const Tut = { i: -1, base: null };
+function tutStart() { if (save.tut) return; Tut.i = 0; tutShow(); }
+function tutShow() { const s = TUT[Tut.i]; if (!s) return tutEnd(true); Tut.base = s.init ? s.init() : null; $('tutT').innerHTML = s.t; $('tutN').textContent = 'Anleitung ' + (Tut.i + 1) + '/' + TUT.length; show('tut', true); blip(990, .08, 'triangle', .15, 0, true); }
+function tutTick() { if (Tut.i < 0 || !G || state !== 'play') return; const s = TUT[Tut.i]; if (s.each) s.each(); if (s.done(Tut.base)) { Tut.i++; arp([880, 1320], 60); tutShow(); } }
+function tutEnd(done) { Tut.i = -1; show('tut', false); save.tut = 1; persist(); if (done) toast('Anleitung geschafft!'); }
+function tutHide() { Tut.i = -1; show('tut', false); }
+$('tutSkip').onclick = e => { e.stopPropagation(); tutEnd(false); };
+let helpI = 0;
+function renderHelp() {
+  const P = HELP[helpI]; $('helpH').textContent = P.h; $('helpB').innerHTML = P.b;
+  $('hDots').innerHTML = HELP.map((_, i) => `<i class="${i === helpI ? 'on' : ''}"></i>`).join('');
+  $('hPrev').disabled = helpI === 0; $('hNext').textContent = helpI === HELP.length - 1 ? 'Fertig' : 'Weiter';
+  show('hReplay', helpI === HELP.length - 1);
+}
+$('helpBtn').onclick = () => { audioOn(); show('menu', false); helpI = 0; renderHelp(); show('helpOv', true); state = 'helpOv'; };
+$('hPrev').onclick = () => { if (helpI > 0) { helpI--; renderHelp(); } };
+$('hNext').onclick = () => { if (helpI < HELP.length - 1) { helpI++; renderHelp(); } else { show('helpOv', false); goMenu(); } };
+$('hReplay').onclick = () => { save.tut = 0; persist(); toast('Die Anleitung startet beim nächsten Spiel'); show('helpOv', false); goMenu(); };
+
 /* ---------- input ---------- */
 addEventListener('keydown', e => {
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
@@ -1657,14 +1717,14 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (state === 'count' && G) { G.countT -= dt; $('count').textContent = Math.max(1, Math.ceil(G.countT)); hud(); if (G.countT <= 0) { show('count', false); state = 'play'; Poki.start(); toast(G.mode === 'cup' ? 'Los! Wer zuerst 50 Gäste bedient!' : 'Los geht’s, zusammen!'); arp([784, 1046]); } }
-  if (state === 'play') { update(dt); if (G && state === 'play') hud(); }
+  if (state === 'play') { update(dt); if (G && state === 'play') { hud(); tutTick(); } }
   draw(); if (state === 'menu') drawPreview();
   requestAnimationFrame(frame);
 }
 checkRankReward(); renderMenu(); checkDaily();
 Poki.ready.then(() => Poki.loaded());
 requestAnimationFrame(frame);
-if (location.hash === '#debug') window.__sc = { get G() { return G; }, get CUP() { return CUP; }, get state() { return state; }, save, usePower, openWheel, persist, spawnCustomer, useSab, applySab, doAct, actInput, Net, Party, cupMatchEnd, needsAct };
+if (location.hash === '#debug') window.__sc = { Tut, get G() { return G; }, get CUP() { return CUP; }, get state() { return state; }, save, usePower, openWheel, persist, spawnCustomer, useSab, applySab, doAct, actInput, Net, Party, cupMatchEnd, needsAct };
 }
 </script>
 </body>

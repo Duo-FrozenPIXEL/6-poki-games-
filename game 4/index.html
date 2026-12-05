@@ -156,6 +156,13 @@ button.pill{border:0;font:inherit;font-weight:900;cursor:pointer;color:var(--amb
 @media (prefers-reduced-motion:reduce){.toast,.stats div,.fly,.prize{transition:none}.pow.ready{animation:none}}
 @media (max-height:520px),(max-width:500px){.pow{width:56px;height:56px}.pow .g{font-size:22px}.pw{gap:10px}}
 @media (max-width:420px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.it{width:84px;height:110px}.it img{width:52px;height:52px}}
+.tut{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 96px);transform:translateX(-50%);width:min(460px,92vw);padding:10px 14px 10px;border-radius:16px;background:rgba(34,29,61,.95);color:#fff4dc;box-shadow:0 0 0 3px #ffb347,0 10px 30px rgba(0,0,0,.25);font-size:15px;line-height:1.35;text-align:center;z-index:12;pointer-events:none;animation:tutin .35s}
+.tut .tn{display:block;font-size:11px;font-weight:900;color:#ffb347;letter-spacing:.5px;margin-bottom:2px}
+.tut button{pointer-events:auto;display:block;margin:6px auto 0;border:0;background:none;color:inherit;opacity:.6;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+@keyframes tutin{from{opacity:0;transform:translate(-50%,-8px)}}
+.helpb{text-align:left;min-height:180px}.helpb ul{margin:8px 0;padding-left:20px}.helpb li{margin:6px 0}
+.hdots{display:flex;justify-content:center;gap:6px;margin:10px 0 0}.hdots i{width:8px;height:8px;border-radius:50%;background:#ffb347;opacity:.3}.hdots i.on{opacity:1}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 </head>
 <body>
@@ -176,6 +183,7 @@ button.pill{border:0;font:inherit;font-weight:900;cursor:pointer;color:var(--amb
     <p class="outfit" id="outfitN">Papierlaterne</p>
     <div class="recs"><div><b id="rKills">0</b><span>Rekord Schatten</span></div><div><b id="rTime">0:00</b><span>Längste Nacht</span></div><div><b id="rWins">0</b><span>Siege</span></div></div>
     <button class="btn" id="play">Spielen</button>
+    <button class="btn alt" id="helpBtn">❓ So funktioniert’s</button>
     <div class="tiles">
       <button class="tile" id="tWard"><span class="ti">👒</span>Garderobe</button>
       <button class="tile" id="tChest"><span class="ti">🎁</span>Kisten<span class="badge hide" id="chestBadge">!</span></button>
@@ -315,6 +323,14 @@ button.pill{border:0;font:inherit;font-weight:900;cursor:pointer;color:var(--amb
 </div>
 
 <div id="adv">Hier läuft auf Poki eine Werbung.<br>(Test-Modus ohne Poki SDK)</div>
+<div class="tut hide" id="tut"><span class="tn" id="tutN"></span><span id="tutT"></span><button id="tutSkip">Anleitung überspringen</button></div>
+<div class="ov hide" id="helpOv"><div class="card">
+  <h2 id="helpH">Anleitung</h2>
+  <div class="helpb" id="helpB"></div>
+  <div class="hdots" id="hDots"></div>
+  <div class="row2"><button class="btn alt" id="hPrev">Zurück</button><button class="btn" id="hNext">Weiter</button></div>
+  <button class="btn alt hide" id="hReplay">Geführte Anleitung nochmal spielen</button>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -676,7 +692,7 @@ function nearestEnemy(range) {
 function shoot(angle) {
   if (state !== 'play') return;
   if (G.ammo < 1) { blip(150, .06, 'square', .1); G.noAmmo = .3; return; }
-  G.ammo -= 1;
+  G.ammo -= 1; G.fired = (G.fired || 0) + 1;
   if (angle == null) { const t = nearestEnemy(lightR() * 1.3); angle = t ? Math.atan2(t.y - G.p.y, t.x - G.p.x) : Math.atan2(G.p.fy, G.p.fx); }
   const n = G.up.spark, spread = 0.11;
   for (let i = 0; i < n; i++) {
@@ -1018,7 +1034,7 @@ function renderMenu() {
   const n = save.inv.normal + save.inv.mythic + (save.chestAt <= Date.now() ? 1 : 0);
   $('chestBadge').textContent = n; show('chestBadge', n > 0);
 }
-function goMenu() { ['over', 'shop', 'ward', 'chestsOv', 'passOv', 'rankOv'].forEach(i => show(i, false)); stopTally(); renderMenu(); show('menu', true); state = 'menu'; G = null; }
+function goMenu() { tutHide(); ['over', 'shop', 'ward', 'chestsOv', 'passOv', 'rankOv'].forEach(i => show(i, false)); stopTally(); renderMenu(); show('menu', true); state = 'menu'; G = null; }
 
 /* ---------- wardrobe ---------- */
 function renderWard() {
@@ -1109,7 +1125,7 @@ function startRun() {
   ['menu', 'over', 'shop', 'ward', 'chestsOv'].forEach(i => show(i, false));
   Poki.commercial(() => setMute(true)).then(() => {
     setMute(save.muted); newRun(); hudCache = ''; $('boss').style.display = 'none'; resetSticks();
-    show('hud', true); show('pw', true); state = 'play'; Poki.start();
+    show('hud', true); show('pw', true); state = 'play'; Poki.start(); tutStart();
   });
 }
 let choices = [];
@@ -1144,6 +1160,7 @@ $('endWin').onclick = () => { show('endlessOv', false); endRun(true); };
 let tally = null, runCoins = 0;
 function stopTally() { if (tally) { tally.cancel = true; tally = null; } }
 function endRun(won) {
+  tutHide();
   state = 'over'; Poki.stop(); resetSticks(); ['hud', 'pw', 'levelup', 'wheelOv'].forEach(i => show(i, false));
   const wax = Math.floor(G.wax), rb = RANKS[rankIdx()].b; runCoins = Math.floor(wax / 10 * (1 + rb / 100));
   const prevBest = save.best, prevT = save.bestT, prevRank = rankIdx(), prevPass = save.pass.lvl;
@@ -1223,6 +1240,44 @@ $('passBack').onclick = () => goMenu(); $('rankBack').onclick = () => goMenu();
 $('shopBack').onclick = goMenu; $('wardBack').onclick = goMenu; $('chestBack').onclick = goMenu;
 setInterval(() => { if (state === 'chestsOv' && !wheelBusy) renderChests(); if (state === 'menu') renderMenu(); }, 15000);
 
+const after = n => ({ init: () => ({ t0: G.t }), done: b => G.t - b.t0 > n });
+const TUT = [
+  { t: 'Lauf mit <b>WASD</b>. Handy: <b>linke Bildschirmhälfte</b> gedrückt halten und ziehen.', init: () => ({ x: G.p.x, y: G.p.y }), done: b => Math.hypot(G.p.x - b.x, G.p.y - b.y) > 80 },
+  { t: 'Schieß! <b>Mausklick</b> zielt, <b>Leertaste</b> = Auto-Aim. Handy: rechts ziehen zum Zielen, rechts tippen = Auto-Aim.', init: () => ({ f: G.fired || 0 }), done: b => (G.fired || 0) - b.f >= 3 },
+  { t: 'Die 3 <b>Balken</b> über deinem Kopf sind deine Schüsse. Sie laden sich von selbst wieder auf.', ...after(5) },
+  { t: 'Besiegte Schatten lassen <b>Wachs</b> fallen. Lauf drüber zum Einsammeln (Zähler oben links).', init: () => ({ w: G.wax, t0: G.t }), done: b => G.wax - b.w >= 3 || G.t - b.t0 > 15 },
+  { t: 'Genug Wachs = <b>Level-up</b>. Such dir dann eine Verbesserung aus.', init: () => ({ l: G.lvl, t0: G.t }), done: b => G.lvl > b.l || G.t - b.t0 > 25 },
+  { t: 'Ab Level 10, 15 und 25 bekommst du unten <b>Superkräfte</b>. Sie kosten Wachs, also spar etwas!', ...after(6) },
+  { t: 'Überlebe 5 Minuten, dann kommt der <b>Boss</b>. Am Ende wird Wachs zu Münzen: 10 Wachs = 1 Münze. Viel Glück!', ...after(6) }
+];
+const HELP = [
+  { h: 'Worum geht’s?', b: '<p>Du bist eine kleine <b>Laterne</b> in einer endlosen Nacht. Schatten kommen von allen Seiten.</p><p>Halte sie mit deinem Licht fern, werde stärker und überlebe <b>5 Minuten</b> bis zum Boss, der Großen Motte.</p>' },
+  { h: 'Laufen und Schießen', b: '<ul><li><b>PC:</b> WASD laufen, Mausklick schießt in Richtung Maus, Leertaste = Auto-Aim</li><li><b>Handy:</b> links ziehen = laufen, rechts ziehen und loslassen = zielen, rechts tippen = Auto-Aim</li><li>Du hast <b>3 Schüsse</b> (Balken über dem Kopf). Sie laden sich nacheinander wieder auf.</li></ul>' },
+  { h: 'Wachs und Level-ups', b: '<ul><li>Schatten lassen <b>Wachs</b> fallen. Lauf drüber zum Einsammeln.</li><li>Wachs gibt XP. Bei jedem <b>Level-up</b> wählst du 1 von 3 Verbesserungen, zum Beispiel mehr Schüsse oder Blitze.</li><li>Kisten im Lauf öffnen sich mit dem Glücksrad.</li></ul>' },
+  { h: 'Superkräfte und Boss', b: '<ul><li>Unten sind 3 <b>Superkräfte</b> (Tasten 1, 2, 3), ab Level 10, 15 und 25. Sie kosten Wachs aus dem Lauf.</li><li>Bei 2:30 kommt der <b>Schattenritter</b>, bei 5:00 die <b>Große Motte</b>.</li><li>Danach kannst du in der <b>Ewigen Nacht</b> weiterspielen.</li><li>Am Ende: <b>10 Wachs = 1 Münze</b></li></ul>' },
+  { h: 'Fortschritt', b: '<ul><li><b>Münzen:</b> dauerhafte Upgrades, Outfits in der Garderobe, Kisten mit Glücksrad</li><li><b>Sammler-Pass:</b> 100 Stufen mit Belohnungen</li><li><b>Ränge:</b> mehr Münzen und Extras (Rang antippen)</li><li>Jeden Tag gibt es eine <b>tägliche Belohnung</b></li></ul>' }
+];
+
+/* ---------- tutorial: guided first run, plus how-to pages in the menu ---------- */
+const Tut = { i: -1, base: null };
+function tutStart() { if (save.tut) return; Tut.i = 0; tutShow(); }
+function tutShow() { const s = TUT[Tut.i]; if (!s) return tutEnd(true); Tut.base = s.init ? s.init() : null; $('tutT').innerHTML = s.t; $('tutN').textContent = 'Anleitung ' + (Tut.i + 1) + '/' + TUT.length; show('tut', true); blip(990, .08, 'triangle', .15, 0, true); }
+function tutTick() { if (Tut.i < 0 || !G || state !== 'play') return; const s = TUT[Tut.i]; if (s.each) s.each(); if (s.done(Tut.base)) { Tut.i++; arp([880, 1320], 60); tutShow(); } }
+function tutEnd(done) { Tut.i = -1; show('tut', false); save.tut = 1; persist(); if (done) toast('Anleitung geschafft!'); }
+function tutHide() { Tut.i = -1; show('tut', false); }
+$('tutSkip').onclick = e => { e.stopPropagation(); tutEnd(false); };
+let helpI = 0;
+function renderHelp() {
+  const P = HELP[helpI]; $('helpH').textContent = P.h; $('helpB').innerHTML = P.b;
+  $('hDots').innerHTML = HELP.map((_, i) => `<i class="${i === helpI ? 'on' : ''}"></i>`).join('');
+  $('hPrev').disabled = helpI === 0; $('hNext').textContent = helpI === HELP.length - 1 ? 'Fertig' : 'Weiter';
+  show('hReplay', helpI === HELP.length - 1);
+}
+$('helpBtn').onclick = () => { audioOn(); show('menu', false); helpI = 0; renderHelp(); show('helpOv', true); state = 'helpOv'; };
+$('hPrev').onclick = () => { if (helpI > 0) { helpI--; renderHelp(); } };
+$('hNext').onclick = () => { if (helpI < HELP.length - 1) { helpI++; renderHelp(); } else { show('helpOv', false); goMenu(); } };
+$('hReplay').onclick = () => { save.tut = 0; persist(); toast('Die Anleitung startet beim nächsten Spiel'); show('helpOv', false); goMenu(); };
+
 /* ---------- input ---------- */
 addEventListener('keydown', e => {
   keys[e.code] = true;
@@ -1261,7 +1316,7 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (state === 'play') { update(dt); if (G) hud(); }
+  if (state === 'play') { update(dt); if (G) { hud(); tutTick(); } }
   draw();
   if (state === 'menu') drawPreview();
   requestAnimationFrame(frame);
@@ -1269,7 +1324,7 @@ function frame(now) {
 checkRankReward(); renderMenu(); checkDaily();
 Poki.ready.then(() => Poki.loaded());
 requestAnimationFrame(frame);
-if (location.hash === '#debug') window.__gk = { get G() { return G; }, save, shoot, usePower, openWheel, persist };
+if (location.hash === '#debug') window.__gk = { Tut, get G() { return G; }, save, shoot, usePower, openWheel, persist };
 }
 </script>
 </body>
