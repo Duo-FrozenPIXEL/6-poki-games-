@@ -1,100 +1,81 @@
-# Game 6: Pogo Post (Arbeitstitel)
+# Game 6: Pogo Post
 
 ## Idee
 
-Du bist ein Postbote auf einem Pogo-Stick und hüpfst über die Dächer einer verwinkelten Stadt.
-Halten = Sprung aufladen, Loslassen = springen. Während des Flugs kippt der Stab langsam nach vorne,
-landest du schief, fliegst du kopfüber in den Briefkasten. Ziel jedes Levels: in den richtigen Schornstein
-oder Briefkasten treffen und dabei Briefmarken einsammeln. Kurze Level (15 bis 40 Sekunden),
-Neustart in unter 1 Sekunde, lustige Wackel-Physik beim Scheitern.
+Du bist der Pogo-Postbote einer verschneiten, bunten Kleinstadt. Dein Pogostab hüpft von allein, du steuerst nur nach links
+und rechts und hältst die Sprungtaste für einen großen Sprung. Pakete holst du auf dem gelben Dach der Post, und geliefert wird,
+indem du auf dem Dach des Kunden landest: Das Paket fällt direkt in den Schornstein.
 
-Genre: One-Tap-Skill-Plattformer mit Physik. Solche Spiele sind auf Poki sehr beliebt, weil man sie
-sofort versteht, sie auf dem Handy mit einem Finger funktionieren und das Scheitern selbst Spaß macht.
+Genre: Arcade-Lieferspiel mit Hüpf-Physik in der Seitenansicht. Sofort verständlich (zwei Richtungen, ein Knopf), läuft mit
+einer Hand auf dem Handy, und die Weihnachtsstimmung passt perfekt zur Saison auf Poki.
+
+Grafik: gemütlich, aber bunter als Glowkeeper. Pastellhäuser mit Schneedächern, Lichterketten, geschmückte Tannen, fallender Schnee.
 
 ## Ziel
 
 - **Umsatz:** 10.000 € pro Monat nach dem Global Release.
 - **Poki-Kennzahlen:** mehr als 30 % der Tester spielen länger als 3 Minuten, durchschnittliche Spielzeit über 10 Minuten,
   mindestens 1,5 Werbeanzeigen pro täglichem Spieler.
-- **Warum das klappen kann:** Jedes Levelende ist eine natürliche Pause für `commercialBreak`.
-  Lustige Fehlschläge machen das Spiel gut für Clips (TikTok, YouTube Shorts), was direkte Spieler bringt (100 % Umsatzanteil).
+- **Warum das klappen kann:** Jede Tour endet mit einer natürlichen Pause für `commercialBreak`. Rewarded Ads (gratis Kiste,
+  Münzen verdoppeln, neu würfeln, Weitermachen) bringen Belohnungen, die man wirklich will. Pokal und Party holen Spieler zurück.
 
 ## Core Loop
 
-1. Level startet sofort.
-2. Halten zum Aufladen, Loslassen zum Springen, in der Luft durch kurzes Tippen das Gleichgewicht halten.
-3. Ziel treffen: 1 bis 3 Sterne (Zeit, Briefmarken, keine Stürze).
-4. Briefmarken schalten Kostüme und Pogo-Sticks frei (rein optisch, aber sehr gefragt).
-5. Alle 10 Level ein neues Viertel (Altstadt, Hafen, Hochhäuser, Schneedorf, Wolkenstadt).
+1. Tour starten (4:00). Pakete auf dem Post-Dach holen.
+2. Zu den Häusern mit Sprechblase hüpfen und auf dem Dach landen. Jede Lieferung bringt Briefmarken und XP.
+3. Level-ups mitten in der Tour: 1 von 3 Verbesserungen wählen.
+4. Briefmarken für Superkräfte ausgeben, am Ende in Münzen tauschen (10 : 1).
+5. Münzen für Upgrades, Outfits und Kisten. Danach Nachtschicht (Endlos-Modus) oder nächste Tour.
+
+## Leons Standard-Aufbau (wie bei Game 5)
+
+- Hauptmenü mit Münzen, Rang, Profilkarte und Outfit-Vorschau
+- Level-ups in der Tour, ausgemaxte werden nicht mehr angeboten, ist alles voll gibt es eine Kiste
+- 3 Superkräfte, bezahlt mit Briefmarken aus der Tour:
+  - 🌀 **Turbo-Feder** ab Level 5: höher und schneller hüpfen
+  - ❄ **Zeit-Schneekugel** ab Level 10: alle Kunden warten geduldig
+  - 🎅 **Weihnachtsmann** ab Level 15 (Leons Idee): Weihnachtsmann-Skin mit rot-grüner Super-Saiyajin-Aura,
+    60 % schneller, unbegrenzt Geschenke, die automatisch in alle Schornsteine in der Nähe fliegen (auch durch Schnee und Eis)
+- Kisten mit horizontalem Glücksrad im CS-Stil, keine doppelten Outfits
+- Garderobe mit 31 Outfits in 6 Seltenheiten (Gewöhnlich grau, Selten blau, Besonders lila, Mythisch rot, Legendär gold, Exotisch 5.000 bis 30.000)
+- Sammler-Pass mit 100 Stufen, +5 Stufen bei Level 50 in einer Tour
+- Ränge mit echten Boni: Postlehrling, Briefträger, Paketbote, Expressbote, Oberpostmeister, Weihnachtspost-Legende
+- Tägliche Belohnung, Endlos-Modus (Nachtschicht), Anleitung im ersten Spiel und im Menü
+
+## Was es sonst noch gibt (aus Leons Wünschen für Game 5)
+
+- **Mini-Aufgaben:** Schnee vom Schornstein springen, Goldpakete nur mit großem Sprung, an der Haustür klingeln,
+  eingefrorene Schornsteine auftauen, an der Post Pakete einpacken
+- **Profil:** Rang-Abzeichen, Outfit, Online-Name aus zwei Wortlisten (kein freier Text, Poki-Regel), kaufbare Namenseffekte
+- **Paket-Pokal:** echtes 1 gegen 1 mit Turnierbaum (Achtelfinale bis Finale), wer zuerst 30 Lieferungen schafft, kommt weiter.
+  Keine Upgrades, 3 Pakete tragen, Superkräfte erlaubt. Jede Runde ein anderer Hintergrund, Zähler für beide Spieler.
+  Sabotagen mit Briefmarken: Elster (klaut 5 s lang Pakete), Schneemänner (blockieren Dächer), Licht aus (10 s keine Aufträge),
+  Glatteis (15 s rutschig und 50 % langsamer). Finale mit Windböen und fallenden Eiszapfen.
+  Sieger: 1.000 Münzen, 10 Pass-Stufen, Rang +1. Nach 20 s ohne Gegner springt ein Bot ein (als Bot markiert).
+- **Party:** 2 bis 4 Freunde liefern in derselben Stadt (Raum-Code), geteilte Herzen und Briefmarken
 
 ## Monetarisierung (Poki SDK)
 
-| Moment | SDK-Aufruf |
-|---|---|
-| Spiel geladen | `gameLoadingFinished()` |
-| "Nächstes Level" oder "Nochmal" | `commercialBreak()` vor `gameplayStart()` |
-| Level geschafft, Menü, Pause | `gameplayStop()` |
-| "Level überspringen" (nach 3 Fehlversuchen) | `rewardedBreak({size:'medium'})` |
-| "Briefmarken verdreifachen" | `rewardedBreak({size:'small'})` |
-| Kostüm sofort freischalten | `rewardedBreak({size:'large'})` |
-| "Checkpoint-Flagge" in langen Leveln | `rewardedBreak({size:'small'})` |
-
-## Steuerung
-
-- **Desktop:** Leertaste oder Maustaste halten und loslassen. Pfeiltasten links/rechts zum Ausbalancieren.
-- **Handy/Tablet:** Bildschirm halten und loslassen. Linke/rechte Bildschirmhälfte antippen zum Ausbalancieren.
-- Portrait und Landscape, die Kamera zoomt so, dass Start und Ziel sichtbar bleiben.
-- Erklärung nur durch eine animierte Hand beim ersten Level, kein Text.
+- `commercialBreak()` vor jeder Tour, vor jeder Pokal-Runde und beim Weiterspielen nach der Pause
+- `rewardedBreak()` für: gratis Kiste (alle 5 Minuten), Münzen verdoppeln, Level-up neu würfeln, Weitermachen ohne Herzen
+- `gameplayStart()` / `gameplayStop()` bei Tourbeginn, Pause, Level-up und Tourende
 
 ## Technik
 
-- HTML5 Canvas + eigene kleine 2D-Physik (ein Stab mit zwei Punkten, Federkraft, Winkel), keine Engine.
-- Level als JSON (Rechtecke, Schrägen, Ziele), eigener kleiner Level-Editor im Browser.
-- Grafik prozedural oder kleine Sprites, Ziel: Build unter 2 MB.
-- Speichern in `localStorage` (try/catch).
-
-## Meilensteine
-
-| # | Meilenstein | Inhalt |
-|---|---|---|
-| M1 | Prototyp | Pogo-Physik, 5 Testlevel, Sterne, Neustart |
-| M2 | Vertical Slice | Level-Editor, 20 Level, Kostüme, Sound, Ragdoll-Sturz |
-| M3 | Poki Player Fit Test | Upload, Schwierigkeitskurve anhand Videos anpassen |
-| M4 | Content | 50 Level in 5 Vierteln, tägliches Level |
-| M5 | Soft Release | Skip-Rate und Abbruch pro Level auswerten |
-| M6 | Global Release + Updates | Alle 2 Wochen 10 neue Level |
+- Eine Datei `index.html`, HTML5 Canvas und JavaScript, keine externen Dateien
+- Multiplayer über Poki netlib (WebRTC, kostenloses Signaling von Poki), lokal über BroadcastChannel testbar
+- Vor dem Upload: `NET_GAME_ID` durch die Poki-Spiel-ID ersetzen
 
 ## Checkliste
 
-### Planung
-- [x] Genre und Idee festlegen
-- [x] Core Loop und Monetarisierung planen
-- [x] Steuerung Desktop und Mobile planen
-
-### Prototyp (M1)
-- [ ] Pogo-Physik (Aufladen, Sprung, Kippen, Landung)
-- [ ] Kollision mit Dächern und Schrägen
-- [ ] Ziel, Sterne, Briefmarken
-- [ ] Sofort-Neustart
-- [ ] Steuerung Tastatur, Maus und Touch
-- [ ] Poki-SDK-Wrapper
-
-### Vertical Slice (M2)
-- [ ] Level-Editor (JSON Export)
-- [ ] 20 Level mit steigender Schwierigkeit
-- [ ] Kostüm-Shop
-- [ ] Sound, Wackel- und Sturz-Animation
-- [ ] Rewarded Ads: Überspringen, Verdreifachen
-
-### Poki-Release
-- [ ] Testen auf iOS Safari, Android Chrome, Desktop
-- [ ] Build-Größe unter 2 MB prüfen
-- [ ] Spiel mit Adblocker testen
-- [ ] Upload, Player Fit Test, Soft Release, Global Release
-- [ ] Level-Update-Plan
-
-## Risiken
-
-- **Zu frustrierend:** Die ersten 5 Level müssen fast unmöglich zu verlieren sein. Skip-Option ab 3 Fehlversuchen.
-- **Physik fühlt sich falsch an:** Viel Zeit für das Sprung-Gefühl im Prototyp einplanen.
-- **Levelnachschub:** Ohne Editor dauert jedes Level zu lange, deshalb Editor schon in M2.
+- [x] Hüpf-Physik, Stadt mit 12 Häusern, Post und Rathaus
+- [x] Aufträge mit Geduld, Spezial-Aufträge und Mini-Aufgaben, Bürgermeister bei 3:20 (mythische Kiste)
+- [x] 13 Level-up-Upgrades, 10 dauerhafte Upgrades, Brieftauben als Helfer
+- [x] 3 Superkräfte inklusive Weihnachtsmann mit rot-grüner Aura
+- [x] Münzen, Kisten mit Glücksrad, Garderobe, Pass, Ränge, Tagesbonus, Nachtschicht
+- [x] Profil mit Namen und Namenseffekten
+- [x] Paket-Pokal mit Turnierbaum, Sabotagen und Finale mit Hindernissen
+- [x] Party-Modus
+- [x] Anleitung im ersten Spiel und Hilfeseiten im Menü
+- [ ] Verbindung über den echten Poki-Server testen (ging von hier aus nicht)
+- [ ] Poki-Spiel-ID eintragen, Upload bei Poki for Developers
