@@ -79,3 +79,12 @@ Grafik: gemütlich, aber bunter als Glowkeeper. Pastellhäuser mit Schneedächer
 - [x] Anleitung im ersten Spiel und Hilfeseiten im Menü
 - [ ] Verbindung über den echten Poki-Server testen (ging von hier aus nicht)
 - [ ] Poki-Spiel-ID eintragen, Upload bei Poki for Developers
+
+## Neue Features (Update 2)
+- **Kombis:** Mehrere Lieferungen hintereinander, ohne die Straße zu berühren, geben ×2, ×3 … bis ×6 auf Briefmarken (und damit Münzen). Lila „KOMBI ×N“-Anzeige unter der HUD-Leiste, Ring und Konfetti am Boten. Landung auf der Straße setzt die Kombi zurück.
+- **Saltos:** E / Enter / F oder der lila Salto-Knopf (Handy, erscheint in der Luft). Ein Salto dauert 0,42 s. Saubere Landung gibt Bonus-Briefmarken (mehr bei mehreren Saltos), Landung mitten im Salto: „Wackelig!“ (kurz betäubt, Kombi weg). Steht eine Aufgabe an (Klingeln, Auftauen, Einpacken), hat sie Vorrang.
+- **Stadt mit Seed und 3 Stadtteilen:** `buildTown(seed)` baut 12 Häuser in 3 Vierer-Blöcken: Altstadt (Fachwerk, Türme, Blumenkästen), Hafen (bunte Speicher, Meer, Leuchtturm, Kisten), Bergdorf (Holzhütten, Berge, Tannen, Holzstapel). Reihenfolge, Größen, Farben und Abstände kommen aus dem Seed. Solo: neuer Seed pro Tour. Pokal: der Leader schickt den Seed mit `go`, Bot-Duelle nutzen `cupSeed(Runde)`. Party: der Host schickt den Seed mit `start`. Anleitung: fester Seed `TUT_SEED`.
+- **Handy-Zoom und großzügiger Sprung:** Auf kleinen Bildschirmen `S ≈ W/330` (Hochformat), HUD und Knöpfe passen. Sprung-Puffer 150 ms vor der Landung und 90 ms Coyote-Zeit danach.
+- **Jahreszeiten:** Winter vom 15.11. bis 6.1., sonst Sommer: Laub statt Schnee, Sonne, Gartenzwerge, braune Pakete. Der Weihnachtsmann wird zum goldenen **Express-Boten** (gleiche Mechanik, goldene Aura). Menü-Knopf: Auto / Winter / Sommer (gespeichert).
+- **Tagesaufträge:** 3 Aufträge pro Tag, aus dem Datum gewürfelt (z. B. „Liefere 25 Pakete“, „Schaffe eine 4er-Kombi“, „Mache 10 Saltos“). Fortschritt im Menü, Belohnung Münzen + Sammler-Pass-XP, gespeichert in `save.dm`.
+- **Poki SDK:** `gameLoadingFinished` genau einmal (auch wenn das SDK spät kommt), keine Werbung mehr beim Fortsetzen nach der Pause (nur zwischen Touren).

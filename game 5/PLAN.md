@@ -134,6 +134,15 @@ keine Upgrades. Der Host rechnet das Café und schickt es an alle. Am Ende bekom
 - [x] Zwei Spieler gleichzeitig getestet (zwei Browser-Tabs)
 - [ ] Nach dem Upload: Poki-Spiel-ID in `NET_GAME_ID` eintragen und mit zwei Geräten über das Internet testen
 
+## Runde 3: Café, Orte, Album, Kombis
+
+- **Café einrichten** (Kachel „Einrichten“): 11 Möbel und Deko-Stücke (60 bis 1500 Münzen), 7 Bodenfarben, 8 Wandfarben. Gekaufte Stücke stehen im Café, mit Vorschau im Menü. Antippen stellt auf oder räumt weg. Jedes aufgestellte Stück gibt +2 bis 3 % Trinkgeld, zusammen höchstens +20 %. Gilt nur in normalen Schichten, nicht im Backwettbewerb und in der Party. Wird gespeichert (`save.deco`).
+- **Orte**: Wolkeninsel, Strand-Café (1200 Münzen, +10 % Trinkgeld) und Winter-Hütte (3000 Münzen, +15 % Geduld, +5 % Trinkgeld). Auswahl im Hauptmenü über „Schicht starten“. Jeder Ort hat eigenen Hintergrund (Meer und Palmen, Schnee und Tannen), eigene Farben und eigene Speisen mit eigener Zeichnung (Smoothie, Waffel, Softeis, Eistee, Kokostorte bzw. Heiße Schoko, Lebkuchen, Bratapfel, Punsch, Sternentorte).
+- **Gäste-Album** (Kachel „Gäste-Album“): 8 Tiere (Hase, Bär, Katze, Frosch, Fuchs, Panda, Pinguin, Eule) und 3 seltene Gäste (Einhorn, Mini-Drache, Axolotl, funkeln). Ein Gast wird entdeckt, sobald man ihn bedient. Sterne bei 10, 50 und 200 bedienten Gästen, die Münzen holt man im Album ab. Unentdeckte Gäste sind Silhouetten. Jeder Ort hat Lieblingsgäste, die öfter kommen.
+- **Rezept-Kombis** (Kachel „Rezepte“): 5 Rezepte pro Ort. Bestellt ein Gast genau die zwei Sachen eines Rezepts, gibt es ×1,5 Trinkgeld und einen bunten „Kombi!“-Effekt. Das Rezeptbuch zeigt gefundene Rezepte, der Rest bleibt „???“.
+- Bunter: farbige Menü-Kacheln, Café-Wand mit Markise und Fenstern, bunte Theke und Blumen.
+- Poki: `gameLoadingFinished` genau einmal, kein Werbeblock mehr beim Weiterspielen nach der Pause (nur zwischen Schichten), Ton aus während Werbung.
+
 ## Risiken
 
 - **Zu hektisch für Anfänger:** erste Minute mit wenigen Gästen und viel Geduld.

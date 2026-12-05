@@ -203,7 +203,8 @@ input.ci{width:100%;font:inherit;font-size:26px;font-weight:900;letter-spacing:6
 .dmr.cl{opacity:.55}.dmok{font-size:22px;font-weight:900;color:#2a9a6a;padding:0 10px}
 .btn.dmc{min-height:38px;width:auto;margin:0;padding:0 12px;font-size:14px;border-radius:12px}
 .combo{color:#fff;background:linear-gradient(180deg,#c48bff,#7b3fe4);box-shadow:0 2px 0 #4b1fa0,0 0 14px rgba(179,107,255,.7);font-size:18px;letter-spacing:.5px}
-.combo.pop{animation:cpop .35s}@keyframes cpop{40%{transform:scale(1.35) rotate(-4deg)}}
+.hud .combo{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+.combo.pop{animation:cpop .35s}@keyframes cpop{40%{transform:translateX(-50%) scale(1.35) rotate(-4deg)}}
 .act.flipm{background:radial-gradient(circle at 50% 35%,#d7b4ff,#8b4fe8);animation:none;text-shadow:0 1px 0 rgba(60,20,120,.5)}
 .jump{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:0;font:inherit;font-weight:900;font-size:13px;line-height:1.1;color:#fff;background:radial-gradient(circle at 50% 35%,#8ec5ff,#3d7be0);box-shadow:0 0 0 4px #fff,0 5px 0 4px rgba(40,60,120,.3);display:grid;place-items:center;align-content:center;cursor:pointer;padding:4px;z-index:3;touch-action:none}
 .jump b{font-size:34px;line-height:1}.jump.on{transform:scale(.93);background:radial-gradient(circle at 50% 35%,#b9dcff,#2a5fb8)}
@@ -217,9 +218,9 @@ input.ci{width:100%;font:inherit;font-size:26px;font-weight:900;letter-spacing:6
 <canvas id="c"></canvas>
 
 <div class="hud hide" id="hud">
-  <div class="row"><span class="chip tipc" id="tipc"><span class="jar"></span><span id="tipn">0</span></span><span class="chip hearts" id="hearts">♥♥♥</span><span class="chip" id="bag">📦 0/1</span><span style="flex:1"></span><span class="chip combo hide" id="combo">KOMBI ×2</span><span class="chip" id="time">4:00</span><button class="pbtn" id="pause" aria-label="Pause">II</button></div>
+  <div class="row"><span class="chip tipc" id="tipc"><span class="jar"></span><span id="tipn">0</span></span><span class="chip hearts" id="hearts">♥♥♥</span><span class="chip" id="bag">📦 0/1</span><span style="flex:1"></span><span class="chip" id="time">4:00</span><button class="pbtn" id="pause" aria-label="Pause">II</button></div>
   <div class="row"><div class="bar"><i id="xpf"></i></div><span class="chip" id="lvl">Lv 1</span></div>
-  <div class="cupbar hide" id="cupbar"></div><div class="mini hide" id="miniBr"></div>
+  <div class="cupbar hide" id="cupbar"></div><span class="chip combo hide" id="combo">KOMBI ×2</span><div class="mini hide" id="miniBr"></div>
 </div>
 <div class="pw hide" id="pw"></div>
 <div class="sab hide" id="sab"></div>
@@ -422,16 +423,18 @@ const Poki = (() => {
   let sdk = null;
   const adv = document.getElementById('adv');
   const fakeAd = () => new Promise(r => { adv.style.display = 'flex'; setTimeout(() => { adv.style.display = 'none'; r(true); }, 1400); });
+  let wantLoaded = false, loadedSent = false;
+  const finishLoad = () => { if (sdk && !loadedSent) { loadedSent = true; sdk.gameLoadingFinished(); } };
   const ready = new Promise(res => {
     const s = document.createElement('script');
     s.src = 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js';
-    s.onload = () => { if (!window.PokiSDK) return res(); window.PokiSDK.init().then(() => { sdk = window.PokiSDK; res(); }).catch(() => { sdk = window.PokiSDK; res(); }); };
+    s.onload = () => { if (!window.PokiSDK) return res(); const ok = () => { sdk = window.PokiSDK; if (wantLoaded) finishLoad(); res(); }; window.PokiSDK.init().then(ok).catch(ok); };
     s.onerror = () => res(); setTimeout(res, 2500); document.head.appendChild(s);
   });
   let playing = false;
   return {
     ready,
-    loaded() { sdk && sdk.gameLoadingFinished(); },
+    loaded() { wantLoaded = true; finishLoad(); }, // once, also when the SDK arrives after the 2.5 s fallback
     start() { if (playing) return; playing = true; sdk && sdk.gameplayStart(); },
     stop() { if (!playing) return; playing = false; sdk && sdk.gameplayStop(); },
     commercial(onStart) { this.stop(); return sdk ? sdk.commercialBreak(onStart).catch(() => {}) : Promise.resolve(); },
@@ -479,7 +482,9 @@ const arp = (fs, gap = 80, type = 'triangle', v = .26) => fs.forEach((f, i) => s
 const cv = $('c'), cx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1, S = 1, OX = 0, OY = 0;
 function $(id) { return document.getElementById(id); }
-const resize = () => { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; S = Math.min(H / 640, W / 430); };
+const resize = () => { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; S = zoomS(); };
+// phones zoom in (about W/330 in portrait) so the courier and roofs are bigger; desktop keeps the whole street in view
+function zoomS() { const small = Math.min(W, H) < 520 || W < 500; if (!small) return Math.min(H / 640, W / 430); return H > W ? Math.min(H / 560, W / 330) : Math.min(H / 500, W / 330); }
 addEventListener('resize', resize); resize();
 
 /* ---------- helpers ---------- */
@@ -578,6 +583,7 @@ function star(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const 
 
 // the courier on a pogo stick; y = tip of the stick, sq = squash time after a landing
 function drawCourier(g, x, y, t, cos, sq = 0, santa = false, face = 1, stun = 0) {
+  if (santa && !WINTER) { santa = false; cos = EXPRESS_COS; } // summer: the golden Express courier
   const comp = Math.max(0, sq / .12) * 7, by = y - 22 + comp;
   g.save(); g.lineCap = 'round';
   g.strokeStyle = '#555c6b'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 8); g.stroke();
@@ -616,6 +622,7 @@ function drawCourier(g, x, y, t, cos, sq = 0, santa = false, face = 1, stun = 0)
   if (cos.fx && !santa) drawFxFront(g, cos.fx, x, by - 30, t);
   g.restore();
 }
+const EXPRESS_COS = { id: 'express', body: '#ffc21a', band: '#ffffff', hat: 'cap', fx: 'goldrays' };
 const iconCache = {};
 function cosIcon(c) {
   if (iconCache[c.id]) return iconCache[c.id];
@@ -625,12 +632,23 @@ function cosIcon(c) {
   return iconCache[c.id] = k.toDataURL('image/png');
 }
 function drawGift(g, x, y, s = 1, col = '#e63946', rib = '#ffd23f') {
+  if (!WINTER) return drawParcel(g, x, y, s, col);
   g.save(); g.translate(x, y); g.scale(s, s);
   g.fillStyle = col; rr(g, -8, -5, 16, 12, 2); g.fill();
   g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(-8, -5, 16, 3);
   g.fillStyle = col; rr(g, -9, -8, 18, 5, 2); g.fill();
   g.fillStyle = rib; g.fillRect(-1.6, -8, 3.2, 15); g.fillRect(-9, -6.6, 18, 2.4);
   g.beginPath(); g.ellipse(-3.5, -10, 3.4, 2.2, -.5, 0, 7); g.ellipse(3.5, -10, 3.4, 2.2, .5, 0, 7); g.fill();
+  g.restore();
+}
+// summer: wrapped brown parcels with tape and string instead of Christmas gifts (gold and boss parcels keep a coloured label)
+function drawParcel(g, x, y, s, col) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = col === '#ffc93c' ? '#f2c14e' : '#c8955a'; rr(g, -9, -8, 18, 15, 2); g.fill();
+  g.strokeStyle = 'rgba(90,55,25,.55)'; g.lineWidth = 1.2; g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(-9, -8, 18, 3);
+  g.fillStyle = '#f5e6c4'; g.fillRect(-1.5, -8, 3, 15); g.fillRect(-9, -2, 18, 2.6);
+  if (col !== '#e63946') { g.fillStyle = col; rr(g, 2, 1, 6, 5, 1); g.fill(); }
   g.restore();
 }
 /* ---------- permanent upgrades ---------- */
@@ -952,8 +970,9 @@ function usePower(i, fromPeer) {
   for (let k = 0; k < 24; k++) G.fx.push({ x: G.p.x, y: G.p.y - 40, vx: rnd(-140, 140), vy: rnd(-160, 40), life: .8, c: [['#7ad7ff', '#ffffff'], ['#bfe8ff', '#ffffff'], ['#ff3b30', '#2bdc5a']][i][k % 2] });
 }
 // Santa throws presents into every chimney nearby that waits for one; snow, ice and doors don't stop him
+const santaCol = () => WINTER ? (Math.random() < .5 ? '#ff3b30' : '#2bdc5a') : (Math.random() < .5 ? '#ffc21a' : '#fff1a8');
 function santaTick(pl, dt) {
-  if (Math.random() < dt * 40) G.fx.push({ x: pl.x + rnd(-22, 22), y: pl.y - rnd(20, 70), vx: rnd(-30, 30), vy: rnd(-300, -180), life: .55, c: Math.random() < .5 ? '#ff3b30' : '#2bdc5a' });
+  if (Math.random() < dt * 40) G.fx.push({ x: pl.x + rnd(-22, 22), y: pl.y - rnd(20, 70), vx: rnd(-30, 30), vy: rnd(-300, -180), life: .55, c: santaCol() });
   pl.sanT -= dt; if (pl.sanT > 0) return;
   let best = null, bd = 420; for (const o of G.cu) { if (o.state !== 'wait') continue; const d = Math.abs(HOUSES[o.h].cx - pl.x); if (d < bd) { bd = d; best = o; } }
   if (!best) return;
@@ -1149,7 +1168,7 @@ function draw() {
   for (let i = 0; i < HOUSE_N + 1; i++) {
     const a = i ? HOUSES[i - 1].x + HOUSES[i - 1].w : 0, b = i < HOUSE_N ? HOUSES[i].x : WORLD_W, m = (a + b) / 2; if (m < x0 - 80 || m > x1 + 80) continue;
     const hh = HOUSES[Math.min(HOUSE_N - 1, i)], d = DISTRICTS[(i === HOUSE_N ? HOUSES[HOUSE_N - 1] : hh).d].id;
-    if (i % 4 === 0 && i < HOUSE_N) { drawSign(i ? m - 22 : 95, DISTRICTS[hh.d].n, d); if (i) continue; }
+    if (i % 4 === 0 && i < HOUSE_N) { drawSign(i ? m : 95, DISTRICTS[hh.d].n, d); if (i) continue; }
     if (d === 'alt') i % 2 ? drawTree(m, t, i) : drawLamp(m, t);
     else if (d === 'haf') i % 2 ? drawCrates(m, t, i) : (drawLamp(m, t), drawBollard(m + 26), drawBollard(m - 26));
     else i % 2 ? (drawPine(m - 22, .8, i), drawPine(m + 20, 1, i + 3)) : drawWood(m, t, i);
@@ -1355,7 +1374,7 @@ function drawAura(x, y, t) {
   const gl = cx.createRadialGradient(x, y, 6, x, y, 70); gl.addColorStop(0, 'rgba(255,250,220,.55)'); gl.addColorStop(1, 'rgba(255,250,220,0)'); cx.fillStyle = gl; cx.beginPath(); cx.arc(x, y, 70, 0, 7); cx.fill();
   for (let L = 0; L < 4; L++) {
     const red = L % 2 === 0, sc = 1 - L * .16;
-    cx.fillStyle = red ? `rgba(255,${40 + L * 30},30,${.5 + L * .08})` : `rgba(30,${200 + L * 10},80,${.5 + L * .08})`; cx.beginPath();
+    cx.fillStyle = !WINTER ? (red ? `rgba(255,${170 + L * 20},20,${.5 + L * .08})` : `rgba(255,${225 + L * 8},${90 + L * 30},${.5 + L * .08})`) : red ? `rgba(255,${40 + L * 30},30,${.5 + L * .08})` : `rgba(30,${200 + L * 10},80,${.5 + L * .08})`; cx.beginPath();
     const N = 22; for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, up = Math.max(0, -Math.sin(a)), spike = i % 2 ? 1 : .5, r = ((26 + 10 * Math.sin(t * 24 + i * 1.9 + L * 2)) * spike + 16) * sc; cx.lineTo(x + Math.cos(a) * r * .85, y + 8 + Math.sin(a) * r - up * up * (34 + 14 * Math.sin(t * 19 + i + L)) * spike * sc); }
     cx.closePath(); cx.fill();
   }
@@ -1366,8 +1385,13 @@ function drawPlayer(pl, t) {
   if (pl.y > GROUND - 200) { cx.fillStyle = 'rgba(40,50,90,.15)'; const k = 1 - (GROUND - pl.y) / 200; cx.beginPath(); cx.ellipse(pl.x, GROUND + 2, 14 * k + 4, 4 * k + 1, 0, 0, 7); cx.fill(); }
   if (santa) drawAura(pl.x, pl.y - 52, t);
   if (G.turbo > 0) { cx.strokeStyle = 'rgba(122,215,255,.8)'; cx.lineWidth = 3; cx.beginPath(); cx.arc(pl.x, pl.y - 50, 34 + Math.sin(t * 12) * 2, 0, 7); cx.stroke(); }
+  const fl = pl.flip > 0 ? pl.flip : 0, wob = pl.stun > 0 ? Math.sin(t * 30) * .18 * Math.min(1, pl.stun * 2) : 0;
+  if (fl || wob) { cx.save(); cx.translate(pl.x, pl.y - 40); cx.rotate(fl * Math.PI * 2 * (pl.face || 1) + wob); cx.translate(-pl.x, -(pl.y - 40)); }
+  if (fl) { cx.strokeStyle = 'rgba(179,107,255,.55)'; cx.lineWidth = 5; cx.beginPath(); cx.arc(pl.x, pl.y - 40, 46, -1.2, 1.2); cx.stroke(); }
   drawCourier(cx, pl.x, pl.y, t, cosById(pl.prof.cos), pl.sq, santa, pl.face || 1, pl.stun);
-  if (santa) { cx.fillStyle = '#c0392b'; cx.beginPath(); cx.ellipse(pl.x - (pl.face || 1) * 18, pl.y - 52, 13, 15, 0, 0, 7); cx.fill(); cx.fillStyle = '#ffd23f'; cx.fillRect(pl.x - (pl.face || 1) * 18 - 6, pl.y - 68, 12, 4); }
+  if (fl || wob) cx.restore();
+  if (santa && WINTER) { cx.fillStyle = '#c0392b'; cx.beginPath(); cx.ellipse(pl.x - (pl.face || 1) * 18, pl.y - 52, 13, 15, 0, 0, 7); cx.fill(); cx.fillStyle = '#ffd23f'; cx.fillRect(pl.x - (pl.face || 1) * 18 - 6, pl.y - 68, 12, 4); }
+  else if (santa) { const bx = pl.x - (pl.face || 1) * 18; cx.fillStyle = '#ffc21a'; rr(cx, bx - 13, pl.y - 66, 26, 28, 6); cx.fill(); cx.strokeStyle = '#b37a00'; cx.lineWidth = 2; cx.stroke(); cx.fillStyle = '#fff'; cx.font = '900 16px system-ui'; cx.textAlign = 'center'; cx.fillText('⚡', bx, pl.y - 45); }
   else for (let i = 0; i < Math.min(pl.carry, 6); i++) drawGift(cx, pl.x - (pl.face || 1) * 18, pl.y - 52 - i * 13, .8);
   if (pl.stun > 0) { cx.fillStyle = '#ffd23f'; for (let k = 0; k < 3; k++) star(cx, pl.x + Math.cos(t * 6 + k * 2.1) * 14, pl.y - 92 + Math.sin(t * 6 + k * 2.1) * 4, 4); }
   if (pl === G.p && G.slow > 0) { cx.font = '16px system-ui'; cx.textAlign = 'center'; cx.fillText('🧊', pl.x + 22, pl.y - 90); }
@@ -1392,11 +1416,11 @@ function drawArrows(t, camX) {
 
 /* ---------- HUD ---------- */
 let hudCache = '';
-const tipc = $('tipc');
+const tipc = $('tipc'), TOUCH = matchMedia('(hover:none),(pointer:coarse)').matches || 'ontouchstart' in window;
 function popTip() { tipc.classList.remove('pop'); void tipc.offsetWidth; tipc.classList.add('pop'); }
 function hud() {
   const A = actTarget(G.p), an = A ? A.a : null, cup = G.mode === 'cup';
-  const s = [G.hearts, G.heartsMax, G.lvl, Math.floor(G.t), (G.xp / G.need * 100) | 0, Math.floor(G.tips), G.pcd.map(v => Math.ceil(v * 10)).join('/'), G.served, G.p.carry, capacity(), an && an + (A.o ? A.o.ring + '.' + A.o.frozen : G.office.wrap), cup ? G.oppServed + '|' + G.scd.map(v => Math.ceil(v)).join('/') : ''].join();
+  const s = [G.hearts, G.heartsMax, G.lvl, Math.floor(G.t), (G.xp / G.need * 100) | 0, Math.floor(G.tips), G.pcd.map(v => Math.ceil(v * 10)).join('/'), G.served, G.p.carry, capacity(), an && an + (A.o ? A.o.ring + '.' + A.o.frozen : G.office.wrap), cup ? G.oppServed + '|' + G.scd.map(v => Math.ceil(v)).join('/') : '', G.p.combo, TOUCH && G.p.y < GROUND - 30 ? 1 : 0].join();
   if (s === hudCache) return; hudCache = s;
   show('hearts', !cup);
   $('hearts').textContent = G.heartsMax > 9 ? '♥ ' + Math.max(0, G.hearts) + '/' + G.heartsMax : '♥'.repeat(Math.max(0, G.hearts)) + '♡'.repeat(Math.max(0, G.heartsMax - G.hearts));
@@ -1411,7 +1435,13 @@ function hud() {
     b.classList.toggle('lock', locked); b.classList.toggle('poor', !locked && G.tips < c); b.classList.toggle('ready', !locked && G.tips >= c && G.pcd[i] <= 0);
     b.querySelector('.c').textContent = locked ? 'Lv ' + P.lvl : c; b.querySelector('.cd').style.setProperty('--p', (G.pcd[i] / P.cd * 100) + '%');
   });
-  show('act', !!an);
+  const cm = G.p.combo; show('combo', cm >= 2);
+  if (cm >= 2 && $('combo').dataset.n !== '' + cm) { $('combo').textContent = 'KOMBI ×' + comboMul(G.p) + (cm > 6 ? ' (' + cm + ')' : ''); $('combo').style.background = `linear-gradient(180deg,#fff6,${COMBO_COL[comboMul(G.p)]})`; $('combo').classList.remove('pop'); void $('combo').offsetWidth; $('combo').classList.add('pop'); }
+  $('combo').dataset.n = cm;
+  // on touch the orange button turns into a purple flip button while you are in the air and there is no task here
+  const flipB = !an && TOUCH && G.p.y < GROUND - 30;
+  show('act', !!an || flipB); $('act').classList.toggle('flipm', flipB);
+  if (flipB) $('act').innerHTML = '<b>🤸</b><span>Salto</span>';
   if (an) { const L = { wrap: ['📦', 'Einpacken ' + G.office.wrap + '/3'], door: ['🔔', 'Klingeln ' + (A.o ? A.o.ring : 0) + '/2'], frozen: ['🔥', 'Auftauen ' + (A.o ? A.o.frozen : 0)] }[an]; $('act').innerHTML = `<b>${L[0]}</b><span>${L[1]}</span>`; }
   show('cupbar', cup); show('miniBr', cup); show('sab', cup);
   if (cup) {
@@ -1527,7 +1557,7 @@ $('openMyth').onclick = () => { if (!save.inv.mythic || wheelBusy) return; save.
 function startRun() {
   audioOn(); stopTally();
   ['menu', 'over', 'shop', 'ward', 'chestsOv'].forEach(i => show(i, false));
-  Poki.commercial(() => setMute(true)).then(() => { setMute(save.muted); newRun('solo'); hudCache = ''; mv.on = false; show('hud', true); show('pw', true); show('jump', true); state = 'play'; Poki.start(); toast('Die Tour beginnt!'); tutStart(); });
+  Poki.commercial(() => setMute(true)).then(() => { setMute(save.muted); newRun('solo', { seed: save.tut ? 0 : TUT_SEED }); hudCache = ''; mv.on = false; show('hud', true); show('pw', true); show('jump', true); state = 'play'; Poki.start(); toast('Die Tour beginnt!'); tutStart(); });
 }
 let choices = [];
 function openLevelUp() {
@@ -1546,10 +1576,10 @@ $('ups').addEventListener('click', ev => {
 });
 $('reroll').onclick = () => { $('reroll').disabled = true; Poki.rewarded('small', () => setMute(true)).then(ok => { setMute(save.muted); if (ok) { G.rerolled = true; show('levelup', false); openLevelUp(); } else $('reroll').disabled = false; }); };
 function pause() { if (state !== 'play') return; if (!solo()) { if (G.paused) return; G.paused = true; mv.on = false; $('quit').textContent = G.mode === 'cup' ? 'Aufgeben' : 'Party verlassen'; $('resume').textContent = 'Weiter (läuft im Hintergrund)'; show('paused', true); return; } $('quit').textContent = 'Tour beenden'; $('resume').textContent = 'Weiter'; state = 'paused'; Poki.stop(); mv.on = false; $('mute').textContent = 'Ton: ' + (save.muted ? 'aus' : 'an'); show('paused', true); }
-function resume() { show('paused', false); if (G && !solo()) { G.paused = false; return; } Poki.commercial(() => setMute(true)).then(() => { setMute(save.muted); state = 'play'; Poki.start(); }); }
+function resume() { show('paused', false); if (G && !solo()) { G.paused = false; return; } state = 'play'; Poki.start(); } // no ad mid-run: commercial breaks only come between runs
 $('pause').onclick = pause; $('resume').onclick = resume;
 $('mute').onclick = () => { save.muted = !save.muted; persist(); setMute(save.muted); $('mute').textContent = 'Ton: ' + (save.muted ? 'aus' : 'an'); };
-$('quit').onclick = () => { show('paused', false); if (G && G.mode === 'cup') { Net.send({ t: 'quit' }); cupMatchEnd(false, 'Du hast aufgegeben.'); } else if (G && G.mode === 'party') { if (Party.host) partyFinish(); else partyEnd(); } else endRun(); };
+$('quit').onclick = () => { show('paused', false); if (G && G.mode === 'cup') { Net.send({ t: 'quit' }); cupMatchEnd(false, 'Du hast aufgegeben.'); } else if (G && G.mode === 'party') { if (Party.host) partyFinish(); else partyEnd(); } else if (G) endRun(); };
 function outOfHearts() { Poki.stop(); mv.on = false; if (!G.revived) { state = 'revive'; show('revive', true); } else endRun(); }
 $('doRevive').onclick = () => { Poki.rewarded('medium', () => setMute(true)).then(ok => { setMute(save.muted); show('revive', false); if (ok) { G.revived = true; G.hearts = Math.min(G.heartsMax, 3); for (const o of G.cu) o.pat = o.patMax; state = 'play'; Poki.start(); toast('Weiter geht’s!'); } else endRun(); }); };
 $('noRevive').onclick = () => { show('revive', false); endRun(); };
@@ -1561,6 +1591,7 @@ $('endWin').onclick = () => { show('endlessOv', false); endRun(); };
 let tally = null, runCoins = 0;
 function stopTally() { if (tally) { tally.cancel = true; tally = null; } }
 function endRun() {
+  if (!G) return;
   tutHide();
   state = 'over'; Poki.stop(); mv.on = false; ['hud', 'pw', 'levelup', 'wheelOv', 'sab', 'act', 'jump', 'paused', 'count'].forEach(i => show(i, false)); const party = G.mode === 'party';
   const tips = Math.floor(G.tips), rb = RANKS[rankIdx()].b; runCoins = Math.floor(tips / 10 * (1 + rb / 100));
@@ -1569,10 +1600,11 @@ function endRun() {
   save.total = (save.total || 0) + G.served;
   const pxp = G.served * 8 + Math.floor(G.t) * 2 + G.lvl * 10 + (G.won ? 400 : 0);
   addPassXp(pxp); if (G.passBonus) save.pass.lvl = Math.min(PASS_MAX, save.pass.lvl + G.passBonus);
+  dmAdd('tour', 1); dmAdd('stamps', Math.floor(G.tipsTotal));
   save.inv.mythic += G.mythicEarned; persist(); checkRankReward();
   $('rateL').textContent = '10 Briefmarken = 1 Münze' + (rb ? ` · +${rb} % Rang-Bonus` : '');
   const passTxt = `Sammler-Pass +${pxp} XP` + (G.passBonus ? ' +5 Stufen' : '') + (save.pass.lvl > prevPass ? ` · Stufe ${prevPass} → ${save.pass.lvl}` : '') + (rankIdx() > prevRank ? ` · Neuer Rang: ${rankOf()}!` : '');
-  const recs = []; if (party) recs.push('Team-Tour: ' + G.served + ' Lieferungen zusammen'); else if (G.served > prevBest) recs.push('Neuer Rekord!'); if (!party && G.tipsTotal > prevTip + .5) recs.push('Briefmarken-Rekord!'); if (G.mythicEarned) recs.push('+' + G.mythicEarned + ' Mythische Kiste' + (G.mythicEarned > 1 ? 'n' : ''));
+  const recs = []; if (party) recs.push('Team-Tour: ' + G.served + ' Lieferungen zusammen'); else if (G.served > prevBest) recs.push('Neuer Rekord!'); if (!party && G.tipsTotal > prevTip + .5) recs.push('Briefmarken-Rekord!'); if (G.bestCombo >= 2) recs.push('Beste Kombi: ×' + Math.min(6, G.bestCombo) + ' (' + G.bestCombo + ' am Stück)'); if (G.flipsDone) recs.push(G.flipsDone + ' Saltos'); if (G.mythicEarned) recs.push('+' + G.mythicEarned + ' Mythische Kiste' + (G.mythicEarned > 1 ? 'n' : ''));
   show('again', !party); $('overT').textContent = party ? 'Party-Tour vorbei!' : G.endless ? 'Nachtschicht vorbei!' : G.won ? 'Tour geschafft!' : 'Feierabend!';
   $('newRec').textContent = ''; $('passLine').textContent = '';
   document.querySelectorAll('#over .stats div').forEach(d => d.classList.remove('in'));
@@ -1788,12 +1820,12 @@ function foundOpp(o) {
   CUP.opp = o; setOpp(o.prof); clearInterval(seekTimer);
   $('vsOp').innerHTML = cardHTML(o.prof, o.bot ? 'Bot · ' + RANKS[o.prof.r].n : null); $('vsInfo').textContent = o.bot ? 'Kein Spieler gefunden: ein Bot springt ein.' : 'Gegner gefunden!'; show('vsCancel', false);
   arp([523, 659, 784]);
-  if (o.bot || Net.isLeader()) setTimeout(() => { if (state !== 'seek') return; if (!o.bot) Net.send({ t: 'go' }); beginMatch(); }, 2200);
+  if (o.bot || Net.isLeader()) setTimeout(() => { if (state !== 'seek') return; const seed = o.bot ? cupSeed(CUP.round) : newSeed(); if (!o.bot) Net.send({ t: 'go', seed }); beginMatch(seed); }, 2200);
 }
 function onCupMsg(id, m) {
   if (!m || !CUP) return;
   if (m.t === 'hi') { if (state === 'seek' && !CUP.opp) { Net.send({ t: 'hi', p: myProf() }); foundOpp({ id, prof: cleanProf(m.p), bot: false }); } }
-  else if (m.t === 'go') { if (state === 'seek' && CUP.opp && !CUP.opp.bot) beginMatch(); }
+  else if (m.t === 'go') { if (state === 'seek' && CUP.opp && !CUP.opp.bot) beginMatch(m.seed >>> 0); }
   else if (!G || G.mode !== 'cup' || G.over) return;
   else if (m.t === 'p') G.oppServed = Math.max(G.oppServed, Math.min(G.goal, m.s | 0));
   else if (m.t === 'sab') { if (SAB.some(s => s.k === m.k)) applySab(m.k); }
@@ -1802,10 +1834,11 @@ function onCupMsg(id, m) {
 }
 function oppLeft() { if (state === 'seek') { CUP.opp = null; cupSeekRestart(); } else if (G && G.mode === 'cup' && !G.over) cupMatchEnd(true, 'Dein Gegner hat das Spiel verlassen.'); }
 function cupSeekRestart() { show('vsOv', false); cupSeek(); }
-function beginMatch() {
-  show('vsOv', false); newRun('cup', { round: CUP.round, theme: CUP.round, opp: CUP.opp });
+function beginMatch(seed) {
+  // the leader picks the town seed and sends it with 'go', so both players hop through the same town
+  show('vsOv', false); newRun('cup', { round: CUP.round, theme: CUP.round, opp: CUP.opp, seed: seed || cupSeed(CUP.round) });
   hudCache = ''; mv.on = false; show('hud', true); show('pw', true); show('jump', true); show('count', true); $('count').textContent = '3'; state = 'count';
-  toast(THEMES[CUP.round].n);
+  toast(theme().n);
 }
 function cupTick(dt) {
   G.netT -= dt; if (G.netT <= 0) { G.netT = .4; if (!G.opp.bot) Net.send({ t: 'p', s: G.served }); }
@@ -1892,28 +1925,29 @@ async function partyJoin() {
 function onPartyMsg(id, m) {
   if (!m) return;
   if (m.t === 'hi') { if (Party.ps.size >= 4 && !Party.ps.has(id)) return; Party.ps.set(id, cleanProf(m.p)); if (m.h) Party.hostId = id; if (state === 'partyOv') renderParty(); }
-  else if (m.t === 'start' && !Party.host && id === Party.hostId) partyBegin();
+  else if (m.t === 'start' && !Party.host && id === Party.hostId) partyBegin(m.seed >>> 0);
   else if (!G || G.mode !== 'party') return;
   else if (Party.host && m.t === 'in') Party.inp[id] = m;
   else if (Party.host && (m.t === 'act' || m.t === 'land')) { const pl = G.ps.find(p => p.id === id); if (!pl || state !== 'play') return; if (m.t === 'act') doAct(pl); else onLand(pl, Number.isInteger(m.h) ? m.h : -1, !!m.b); }
   else if (Party.host && m.t === 'pow') usePower(m.i | 0, true);
+  else if (Party.host && (m.t === 'wob' || m.t === 'flip')) { const pl = G.ps.find(p => p.id === id); if (!pl || state !== 'play') return; if (m.t === 'wob') comboEnd(pl); else { const b = flipBonus(clamp(m.n | 0, 1, 6)); addTip(b); flt(pl.x, pl.y - 128, '+' + b + ' Salto-Bonus', '#7b3fe4', .9); } }
   else if (!Party.host && m.t === 'snap' && id === Party.hostId) applySnap(m);
   else if (!Party.host && m.t === 'end' && id === Party.hostId) { G.tips = m.tp; G.tipsTotal = m.tt; G.served = m.sv; G.t = m.T; partyEnd(); }
 }
-function partyBegin() {
+function partyBegin(seed) {
   Party.inp = {}; Party.snapT = 0; Party.inT = 0;
-  show('partyOv', false); newRun('party', { theme: 4 });
+  show('partyOv', false); newRun('party', { theme: 4, seed: seed || 4242 }); // the host sends the town seed, so everybody gets the same town
   if (Party.host) for (const [id, p] of Party.ps) if (id !== Net.id) G.ps.push(mkPlayer(id, p));
   hudCache = ''; mv.on = false; show('hud', true); show('pw', true); show('jump', true); show('count', true); $('count').textContent = '3'; state = 'count';
 }
-function partyHostInputs() { for (const pl of G.ps) { if (pl === G.p) continue; const i = Party.inp[pl.id]; if (i) { pl.x = clamp(+i.x || 0, 0, WORLD_W); pl.y = clamp(+i.y || 0, -3000, GROUND); pl.moving = !!i.m; pl.face = i.f < 0 ? -1 : 1; pl.sq = i.q ? .12 : 0; pl.stun = 0; } } }
+function partyHostInputs() { for (const pl of G.ps) { if (pl === G.p) continue; const i = Party.inp[pl.id]; if (i) { pl.x = clamp(+i.x || 0, 0, WORLD_W); pl.y = clamp(+i.y || 0, -3000, GROUND); pl.moving = !!i.m; pl.face = i.f < 0 ? -1 : 1; pl.sq = i.q ? .12 : 0; pl.stun = i.w ? .3 : 0; pl.flip = clamp(+i.fl || 0, 0, 1); } } }
 function partyHostTick(dt) {
   Party.snapT -= dt; if (Party.snapT > 0) return; Party.snapT = .08;
   Net.send({
     t: 'snap', T: +G.t.toFixed(2), tp: Math.floor(G.tips), tt: Math.floor(G.tipsTotal), sv: G.served, h: G.hearts, hm: G.heartsMax, pc: G.pcd.map(v => +v.toFixed(1)),
     tu: +G.turbo.toFixed(1), fr: +G.freeze.toFixed(1), sa: +G.santa.toFixed(1), of: [Math.floor(G.office.stock), G.office.wrap],
     cu: G.cu.map(o => [o.id, o.h, o.kind, o.n, +(Math.max(0, o.pat) / o.patMax).toFixed(2), o.snow, o.frozen, o.ring, o.state, +o.gone.toFixed(1)]),
-    ps: G.ps.map(p => [p.id, p.x | 0, p.y | 0, p.moving ? 1 : 0, p.carry, p.prof, p.face, p.sq > 0 ? 1 : 0]), ev: G.ev.splice(0)
+    ps: G.ps.map(p => [p.id, p.x | 0, p.y | 0, p.moving ? 1 : 0, p.carry, p.prof, p.face, p.sq > 0 ? 1 : 0, p.combo, +(p.flip || 0).toFixed(2), p.stun > 0 ? 1 : 0]), ev: G.ev.splice(0)
   }, null, true);
 }
 const KINDS = ['normal', 'snow', 'heavy', 'door', 'vip', 'boss'];
@@ -1922,15 +1956,15 @@ function applySnap(m) {
   G.office.stock = m.of[0] | 0; G.office.wrap = m.of[1] | 0;
   G.cu = m.cu.map(a => ({ id: a[0], h: clamp(a[1] | 0, 0, HOUSE_N - 1), kind: KINDS.includes(a[2]) ? a[2] : 'normal', n: a[3] | 0, pat: +a[4] || 0, patMax: 1, snow: a[5] | 0, frozen: a[6] | 0, ring: a[7] | 0, state: ['wait', 'done', 'fail'].includes(a[8]) ? a[8] : 'wait', gone: +a[9] || 0 }));
   const oldP = new Map(G.ps.map(p => [p.id, p]));
-  G.ps = m.ps.map(a => { if (a[0] === Net.id) { G.p.carry = a[4] | 0; return G.p; } const o = oldP.get(a[0]) || Object.assign(mkPlayer(a[0], cleanProf(a[5])), { x: a[1], y: a[2] }); return Object.assign(o, { tx: a[1], ty: a[2], moving: !!a[3], carry: a[4] | 0, prof: cleanProf(a[5]), face: a[6] < 0 ? -1 : 1, sq: a[7] ? .12 : o.sq }); });
+  G.ps = m.ps.map(a => { if (a[0] === Net.id) { G.p.carry = a[4] | 0; G.p.combo = a[8] | 0; return G.p; } const o = oldP.get(a[0]) || Object.assign(mkPlayer(a[0], cleanProf(a[5])), { x: a[1], y: a[2] }); return Object.assign(o, { tx: a[1], ty: a[2], moving: !!a[3], carry: a[4] | 0, prof: cleanProf(a[5]), face: a[6] < 0 ? -1 : 1, sq: a[7] ? .12 : o.sq, flip: +a[9] || 0, stun: a[10] ? .3 : 0 }); });
   if (!G.ps.includes(G.p)) G.ps.push(G.p);
   for (const e of m.ev || []) { if (e[0] === 'f') G.fl.push({ x: e[1], y: e[2], txt: String(e[3]).slice(0, 28), col: e[4], life: e[5] }); else if (e[0] === 'a') G.arcs.push({ x0: e[1], y0: e[2], x1: e[3], y1: e[4], k: 0, gold: !!e[5] }); }
 }
 function partyClient(dt) {
-  Party.inT -= dt; if (Party.inT <= 0) { Party.inT = 1 / 15; Net.send({ t: 'in', x: G.p.x | 0, y: G.p.y | 0, m: G.p.moving ? 1 : 0, f: G.p.face, q: G.p.sq > 0 ? 1 : 0 }, Party.hostId, true); }
+  Party.inT -= dt; if (Party.inT <= 0) { Party.inT = 1 / 15; Net.send({ t: 'in', x: G.p.x | 0, y: G.p.y | 0, m: G.p.moving ? 1 : 0, f: G.p.face, q: G.p.sq > 0 ? 1 : 0, fl: +(G.p.flip || 0).toFixed(2), w: G.p.stun > 0 ? 1 : 0 }, Party.hostId, true); }
   const k = Math.min(1, dt * 12);
   for (const p of G.ps) if (p !== G.p && p.tx) { p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.sq = Math.max(0, p.sq - dt); }
-  if (G.santa > 0 && Math.random() < dt * 30) G.fx.push({ x: G.p.x + rnd(-16, 16), y: G.p.y - rnd(20, 60), vx: rnd(-20, 20), vy: rnd(-260, -160), life: .5, c: Math.random() < .5 ? '#ff3b30' : '#2bdc5a' });
+  if (G.santa > 0 && Math.random() < dt * 30) G.fx.push({ x: G.p.x + rnd(-16, 16), y: G.p.y - rnd(20, 60), vx: rnd(-20, 20), vy: rnd(-260, -160), life: .5, c: santaCol() });
   tickFx(dt);
 }
 function partyFinish() { if (G.over) return; Net.send({ t: 'end', tp: Math.floor(G.tips), tt: Math.floor(G.tipsTotal), sv: G.served, T: G.t }); partyEnd(); }
@@ -1938,7 +1972,7 @@ function partyEnd() { if (!G || G.over) return; G.over = true; G.won = G.t >= 24
 function partyAbort(msg) { toast(msg); if (G && G.mode === 'party' && !G.over) partyEnd(); else if (state === 'partyOv') { Net.leave(); Party.code = ''; renderParty(); } }
 function partyLeave() { Net.leave(); Party.code = ''; Party.ps = new Map(); renderParty(); }
 $('pCreate').onclick = partyCreate; $('pJoin').onclick = partyJoin; $('pLeave').onclick = partyLeave;
-$('pGo').onclick = () => { if (!Party.host || Party.ps.size < 2) return; Net.send({ t: 'start' }); partyBegin(); };
+$('pGo').onclick = () => { if (!Party.host || Party.ps.size < 2) return; const seed = newSeed(); Net.send({ t: 'start', seed }); partyBegin(seed); };
 $('pBack').onclick = () => { partyLeave(); goMenu(); };
 $('cupGo').onclick = cupSeek; $('cupQuit').onclick = cupQuit; $('cupMenu').onclick = () => { goMenu(); };
 $('vsCancel').onclick = () => { clearInterval(seekTimer); Net.leave(); show('vsOv', false); state = 'cupOv'; show('cupOv', true); };
@@ -1957,6 +1991,7 @@ const TUT = [
   { t: 'Super! Jede Lieferung gibt <b>Briefmarken</b> (oben links). Damit bezahlst du die <b>Superkräfte</b> unten, ab Level 5.', ...after(5) },
   { t: 'Läuft der <b>Geduldsbalken</b> leer, ist der Kunde sauer und du verlierst ein <b>Herz</b> ♥. <b>Pfeile</b> am Rand zeigen Aufträge, die du gerade nicht siehst.', ...after(6) },
   { t: 'Spezial-Aufträge: ❄ <b>Schnee</b> erst wegspringen, 🎁 <b>Goldpaket</b> nur mit großem Sprung, 🔔 an der <b>Haustür</b> klingeln. An der Post kannst du Pakete <b>einpacken</b>. Dafür erscheint der <b>orange Knopf</b> (PC: E).', ...after(8) },
+  { t: '<b>Salto:</b> Drück in der Luft <b>E</b> (Handy: den lila <b>Salto-Knopf</b>) für Bonus-Briefmarken. Landest du mitten im Salto, wackelst du kurz. <b>Kombi:</b> Liefere mehrmals hintereinander, ohne die Straße zu berühren: ×2, ×3 …', ...after(8) },
   { t: 'Bei jedem <b>Level-up</b> wählst du eine Verbesserung. Ab Level 15 wirst du als 🎅 <b>Weihnachtsmann</b> zum Geschenke-Blitz! Viel Spaß!', ...after(6) }
 ];
 const HELP = [
@@ -1964,6 +1999,8 @@ const HELP = [
   { h: 'Hüpfen und Liefern', b: '<ul><li><b>Hüpfen</b> geht von allein</li><li><b>Links und rechts:</b> A / D, Pfeiltasten oder Daumen ziehen</li><li><b>Großer Sprung:</b> Leertaste, W oder Sprung-Knopf beim Landen halten</li><li><b>Pakete holen:</b> auf dem gelben Dach der <b>POST</b> landen</li><li><b>Liefern:</b> auf dem Dach mit der Sprechblase landen</li><li>Läuft die Geduld ab, verlierst du ein Herz. Ohne Herzen ist Feierabend.</li></ul>' },
   { h: 'Spezial-Aufträge', b: '<ul><li>❄ <b>Schnee</b> auf dem Schornstein: so oft draufspringen, bis er frei ist</li><li>🎁 <b>Goldpaket:</b> nur mit einem großen Sprung landen</li><li>🔔 <b>Haustür:</b> unten vor der Tür 2× klingeln</li><li>🧊 <b>Eingefroren:</b> über dem Dach 4× auftauen</li><li>📦 <b>Einpacken:</b> an der Post 3× tippen = +1 Paket</li><li>⭐ Stammkunden und 👑 der <b>Bürgermeister</b> (bei 3:20) zahlen extra</li></ul><p>Tippen = E, Enter oder der orange Knopf.</p>' },
   { h: 'Level-ups und Superkräfte', b: '<ul><li>Lieferungen geben XP. Bei jedem <b>Level-up</b> wählst du 1 von 3 Verbesserungen.</li><li>🌀 <b>Turbo-Feder</b> (Lv 5): höher und schneller hüpfen</li><li>❄ <b>Zeit-Schneekugel</b> (Lv 10): alle warten geduldig</li><li>🎅 <b>Weihnachtsmann</b> (Lv 15): rot-grüne Aura, du bist schneller und wirfst Geschenke von selbst in alle Schornsteine in der Nähe</li><li>Kräfte kosten Briefmarken (Tasten 1, 2, 3). Am Ende: <b>10 Briefmarken = 1 Münze</b></li></ul>' },
+  { h: 'Kombis und Saltos', b: '<ul><li>🤸 <b>Salto:</b> in der Luft <b>E</b> drücken (oder <b>F</b>; Handy: der lila Salto-Knopf). Mehrere Saltos in einem Sprung geben mehr Briefmarken.</li><li>Landest du <b>mitten im Salto</b>, wackelst du kurz und die Kombi ist weg.</li><li>Steht ein Auftrag an (Klingeln, Auftauen, Einpacken), macht <b>E</b> zuerst die Aufgabe.</li><li>🔥 <b>Kombi:</b> Lieferst du mehrmals, ohne die <b>Straße</b> zu berühren, steigt der Bonus: ×2, ×3 bis ×6 auf Briefmarken und damit Münzen.</li><li>Der Sprung-Knopf ist großzügig: Drückst du kurz vor oder kurz nach dem Landen, gibt es trotzdem den großen Sprung.</li></ul>' },
+  { h: 'Stadtteile, Jahreszeit, Tagesaufträge', b: '<ul><li>Jede Tour baut eine <b>neue Stadt</b> aus 3 Stadtteilen: 🏰 <b>Altstadt</b> (Fachwerk), ⚓ <b>Hafen</b> (bunte Speicher, Meer) und ⛰ <b>Bergdorf</b> (Holzhütten, Berge).</li><li>Im Pokal und in der Party seht ihr alle <b>dieselbe Stadt</b>.</li><li>&#10052; Vom 15. November bis 6. Januar ist <b>Winter</b> mit dem Weihnachts&shy;mann, sonst <b>Sommer</b> mit dem goldenen <b>Express-Boten</b>. Im Menü umstellbar: Auto, Winter, Sommer.</li><li>📋 <b>Tagesaufträge:</b> jeden Tag 3 neue Aufgaben, Belohnung: Münzen und Sammler-Pass-XP. Im Menü abholen.</li></ul>' },
   { h: '🏆 Paket-Pokal', b: '<ul><li>Echtes <b>1 gegen 1</b> gegen andere Spieler, 4 Runden bis zum Finale</li><li>Wer zuerst <b>30 Lieferungen</b> schafft, kommt weiter. Die Zahlen oben zeigen, wie viele noch fehlen.</li><li>Keine Upgrades, du trägst 3 Pakete, Superkräfte gehen</li><li>Kauf mit Briefmarken <b>Sabotagen</b> (Tasten 4 bis 7): 🐦 Elster, ⛄ Schneemänner, 🌑 Licht aus, 🧊 Glatteis</li><li>Im Finale: Windböen und Eiszapfen</li><li>Sieger: <b>1000 Münzen</b>, 10 Pass-Stufen, Rang +1</li></ul>' },
   { h: '🎉 Party', b: '<ul><li>Einer tippt auf <b>Party erstellen</b> und sagt den anderen den <b>Code</b>.</li><li>Die anderen geben den Code ein und tippen <b>Beitreten</b>.</li><li>2 bis 4 Spieler liefern in derselben Stadt. Herzen und Briefmarken teilt ihr euch.</li><li>Am Ende bekommt jeder die vollen Münzen.</li></ul>' },
   { h: 'Fortschritt', b: '<ul><li><b>Münzen:</b> Upgrades, Outfits in der Garderobe, Kisten mit Glücksrad</li><li><b>Sammler-Pass:</b> 100 Stufen mit Belohnungen</li><li><b>Ränge:</b> mehr Münzen und Extras (Rang antippen)</li><li><b>Profil</b> oben: Name aussuchen und Namenseffekte kaufen</li><li>Jeden Tag gibt es eine <b>tägliche Belohnung</b></li></ul>' }
@@ -1971,14 +2008,14 @@ const HELP = [
 /* ---------- tutorial: guided first run, plus how-to pages in the menu ---------- */
 const Tut = { i: -1, base: null };
 function tutStart() { if (save.tut) return; Tut.i = 0; tutShow(); }
-function tutShow() { const s = TUT[Tut.i]; if (!s) return tutEnd(true); Tut.base = s.init ? s.init() : null; $('tutT').innerHTML = s.t; $('tutN').textContent = 'Anleitung ' + (Tut.i + 1) + '/' + TUT.length; show('tut', true); blip(990, .08, 'triangle', .15, 0, true); }
+function tutShow() { const s = TUT[Tut.i]; if (!s) return tutEnd(true); Tut.base = s.init ? s.init() : null; $('tutT').innerHTML = sz(s.t); $('tutN').textContent = 'Anleitung ' + (Tut.i + 1) + '/' + TUT.length; show('tut', true); blip(990, .08, 'triangle', .15, 0, true); }
 function tutTick() { if (Tut.i < 0 || !G || state !== 'play') return; const s = TUT[Tut.i]; if (s.each) s.each(); if (s.done(Tut.base)) { Tut.i++; arp([880, 1320], 60); tutShow(); } }
 function tutEnd(done) { Tut.i = -1; show('tut', false); save.tut = 1; persist(); if (done) toast('Anleitung geschafft!'); }
 function tutHide() { Tut.i = -1; show('tut', false); }
 $('tutSkip').onclick = e => { e.stopPropagation(); tutEnd(false); };
 let helpI = 0;
 function renderHelp() {
-  const P = HELP[helpI]; $('helpH').textContent = P.h; $('helpB').innerHTML = P.b;
+  const P = HELP[helpI]; $('helpH').textContent = sz(P.h); $('helpB').innerHTML = sz(P.b);
   $('hDots').innerHTML = HELP.map((_, i) => `<i class="${i === helpI ? 'on' : ''}"></i>`).join('');
   $('hPrev').disabled = helpI === 0; $('hNext').textContent = helpI === HELP.length - 1 ? 'Fertig' : 'Weiter';
   show('hReplay', helpI === HELP.length - 1);
@@ -1995,6 +2032,7 @@ addEventListener('keydown', e => {
   if (['Digit1', 'Digit2', 'Digit3'].includes(e.code)) usePower(+e.code.slice(5) - 1);
   if (['Digit4', 'Digit5', 'Digit6', 'Digit7'].includes(e.code)) useSab(+e.code.slice(5) - 4);
   if ((e.code === 'KeyE' || e.code === 'Enter') && state === 'play' && !e.repeat) actInput();
+  if (e.code === 'KeyF' && state === 'play' && !e.repeat) actInput(true);
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -2021,7 +2059,7 @@ function frame(now) {
 checkRankReward(); renderMenu(); checkDaily();
 Poki.ready.then(() => Poki.loaded());
 requestAnimationFrame(frame);
-if (location.hash === '#debug') window.__pp = { Tut, get G() { return G; }, get CUP() { return CUP; }, get state() { return state; }, save, usePower, openWheel, persist, spawnOrder, useSab, applySab, doAct, actInput, actTarget, onLand, Net, Party, cupMatchEnd, keys, jumpBtn, HOUSES, PO, PO_I, GROUND };
+if (location.hash === '#debug') window.__pp = { Tut, get G() { return G; }, get CUP() { return CUP; }, get state() { return state; }, save, usePower, openWheel, persist, spawnOrder, useSab, applySab, doAct, actInput, actTarget, onLand, Net, Party, cupMatchEnd, keys, jumpBtn, HOUSES, get PO() { return PO; }, get HALL() { return HALL; }, get WORLD_W() { return WORLD_W; }, get WINTER() { return WINTER; }, get S() { return S; }, PO_I, GROUND, buildTown, DISTRICTS, dmEnsure, renderMenu, goMenu, applySeason, comboMul };
 }
 </script>
 </body>

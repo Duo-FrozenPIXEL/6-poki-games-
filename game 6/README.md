@@ -28,3 +28,11 @@ im selben Browser trotzdem, so kann man Pokal und Party lokal ausprobieren. Nach
 `NET_GAME_ID` eingetragen werden.
 
 Mit `#debug` am Ende der URL ist der Spielzustand für Tests unter `window.__pp` erreichbar.
+
+## Neu in Update 2
+- 🔥 **Kombis** ×2 bis ×6 für Lieferungen ohne Bodenkontakt
+- 🤸 **Saltos** mit E / F oder dem lila Knopf (Bonus-Briefmarken, aber nicht mitten im Salto landen!)
+- 🏘 **Jede Tour eine neue Stadt** aus Altstadt, Hafen und Bergdorf (Pokal und Party: alle sehen dieselbe Stadt)
+- 📱 **Handy-Zoom** und großzügigerer großer Sprung (Puffer + Coyote-Zeit)
+- ☀ **Jahreszeiten:** Winter (15.11. bis 6.1.) mit Weihnachtsmann, sonst Sommer mit goldenem Express-Boten; im Menü umschaltbar
+- 📋 **Tagesaufträge:** 3 neue Aufgaben pro Tag für Münzen und Sammler-Pass-XP

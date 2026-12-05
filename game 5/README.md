@@ -33,3 +33,10 @@ blockiert ist, finden sich zwei Tabs im selben Browser trotzdem: So kann man Due
 Nach dem Upload bei Poki muss die Spiel-ID in `NET_GAME_ID` eingetragen werden.
 
 Mit `#debug` am Ende der URL ist der Spielzustand für Tests unter `window.__sc` erreichbar.
+
+## Neu: Café einrichten, Orte, Gäste-Album, Rezepte
+
+- **Einrichten:** Möbel, Deko, Boden- und Wandfarben für Münzen. Jedes aufgestellte Stück gibt +2 bis 3 % Trinkgeld (höchstens +20 %, nur in normalen Schichten).
+- **Orte:** Strand-Café und Winter-Hütte mit eigenem Hintergrund und eigenen Speisen. Freischalten und wählen im Hauptmenü.
+- **Gäste-Album:** 8 Tiergäste und 3 seltene Gäste entdecken. Sterne bei 10, 50 und 200 bedienten Gästen bringen Münzen.
+- **Rezept-Kombis:** Zwei passende Sachen in einer Bestellung geben ×1,5 Trinkgeld. Gefundene Rezepte stehen im Rezeptbuch.

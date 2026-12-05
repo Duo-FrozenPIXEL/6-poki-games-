@@ -184,7 +184,7 @@ Dazu 3 Outfits, die es nur aus Kisten gibt (Besonders, Mythisch, Legendär).
 
 ### Vertical Slice (M2)
 - [x] Boss "Die Große Motte" (einfache Version im Prototyp)
-- [ ] 12 Verbesserungen, Evolutionen bei Kombinationen
+- [x] 12 Verbesserungen, Evolutionen bei Kombinationen
 - [ ] Soundeffekte und Musik (WebAudio)
 - [x] Pause-Menü, Ton an/aus
 - [ ] Weitere Einstellungen (Grafikqualität)
@@ -198,6 +198,37 @@ Dazu 3 Outfits, die es nur aus Kisten gibt (Besonders, Mythisch, Legendär).
 - [ ] Soft Release, Kennzahlen auswerten
 - [ ] Global Release
 - [ ] Update-Plan für die ersten 3 Monate
+
+## Runde 4: Entwicklungen, Gebiete, Tägliche Herausforderung
+
+### Waffen-Entwicklungen
+Sind zwei passende Upgrades voll ausgebaut, erscheint beim Level-up eine goldene Karte mit dem Schild **ENTWICKLUNG**.
+- **Sonnenfunken** = Funkenflug + Heißes Licht: Funken explodieren beim Treffer.
+- **Gewittersturm** = Blitzschlag + Schnelles Laden: doppelt so viele Blitze, dreimal so oft.
+- **Heiliger Kreis** = Lichtkreis + Kerzenwachs: Kreis 60 % größer, heilt dich.
+- **Regenbogenprisma** = Prisma + Durchschlag: Funken fliegen durch alles und teilen sich dreifach.
+- **Kometenschweif** = Leichte Flamme + Magnet: brennende Lichtspur hinter der Laterne.
+- Die Belohnungskiste beim Level-up gibt es erst, wenn wirklich nichts mehr zu wählen ist.
+
+### Drei Gebiete
+Auswahl im Menü mit ◀ ▶. Jedes Gebiet wird freigeschaltet, wenn man den Boss des vorherigen besiegt.
+- **Nachtwald**: Boss Große Motte.
+- **Eishöhle** (Schatten +30 % Leben, +30 % Münzen): neuer Gegner Frostschatten (verlangsamt dich), Boss Frostkönigin mit Eis-Spiralen.
+- **Ruinen** (Schatten +65 % Leben, +60 % Münzen): neuer Gegner Phantom (teleportiert sich neben dich), Boss Schattenkönig, der sich teleportiert und Ringe schießt.
+- Jedes Gebiet hat eigene Farben, eigene Deko und eigene Leuchtfarben.
+
+### Tägliche Herausforderung
+- Knopf "Tages-Challenge" im Menü. Zwei Regeln pro Tag, aus dem Datum berechnet (gleich für alle Spieler): Glaskanone, Flinke Schatten, Dunkle Nacht, Schwarm, Ritterjagd, Nur Funken.
+- Ziel: 3 Minuten im Nachtwald überleben. Die Leiste im HUD zeigt die Regeln und die Restzeit.
+- Der erste Sieg am Tag gibt 300 Münzen und eine mythische Kiste. Danach kann man weiterspielen, aber ohne neue Belohnung.
+
+### Optik
+- Schatten, Wachs, Funken und Partikel leuchten farbig (additive Glow-Sprites), die Dunkelheit ist etwas heller und je Gebiet eingefärbt.
+
+### Poki SDK (geprüft)
+- gameLoadingFinished genau einmal, gameplayStart/Stop nur um echtes Spielen (Stopp bei Level-up, Kiste, Pause, Tod, Ende).
+- commercialBreak nur vor einem Lauf (Spielen, Nochmal), nicht mehr beim Fortsetzen aus der Pause.
+- rewardedBreak nur freiwillig: Neu würfeln, Wiederbeleben, Münzen verdoppeln, Gratis-Kiste. Ton ist während Werbung stumm.
 
 ## Risiken
 

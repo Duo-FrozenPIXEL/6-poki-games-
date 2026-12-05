@@ -358,13 +358,14 @@ button.pill{border:0;font:inherit;font-weight:900;cursor:pointer;color:var(--amb
 {
 /* ---------- Poki SDK wrapper (works without SDK: local, ad blocker, preview) ---------- */
 const Poki = (() => {
-  let sdk = null;
+  let sdk = null, wantLoaded = false, didLoad = false;
   const adv = document.getElementById('adv');
   const fakeAd = () => new Promise(r => { adv.style.display = 'flex'; setTimeout(() => { adv.style.display = 'none'; r(true); }, 1400); });
   const ready = new Promise(res => {
     const s = document.createElement('script');
     s.src = 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js';
-    s.onload = () => { if (!window.PokiSDK) return res(); window.PokiSDK.init().then(() => { sdk = window.PokiSDK; res(); }).catch(() => { sdk = window.PokiSDK; res(); }); };
+    const got = () => { sdk = window.PokiSDK; if (wantLoaded && !didLoad) { didLoad = true; sdk.gameLoadingFinished(); } res(); };
+    s.onload = () => { if (!window.PokiSDK) return res(); window.PokiSDK.init().then(got).catch(got); };
     s.onerror = () => res();
     setTimeout(res, 2500);
     document.head.appendChild(s);
@@ -372,7 +373,7 @@ const Poki = (() => {
   let playing = false;
   return {
     ready,
-    loaded() { sdk && sdk.gameLoadingFinished(); },
+    loaded() { wantLoaded = true; if (sdk && !didLoad) { didLoad = true; sdk.gameLoadingFinished(); } },
     start() { if (playing) return; playing = true; sdk && sdk.gameplayStart(); },
     stop() { if (!playing) return; playing = false; sdk && sdk.gameplayStop(); },
     commercial(onStart) { this.stop(); return sdk ? sdk.commercialBreak(onStart).catch(() => {}) : Promise.resolve(); },
@@ -423,6 +424,8 @@ const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+const GLOW = new Map();
+const glowSpr = c => { let g = GLOW.get(c); if (g) return g; if (GLOW.size > 120) GLOW.clear(); g = document.createElement('canvas'); g.width = g.height = 64; const q = g.getContext('2d'), r = q.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, c); r.addColorStop(.25, c); r.addColorStop(1, 'rgba(0,0,0,0)'); q.globalAlpha = .55; q.fillStyle = r; q.fillRect(0, 0, 64, 64); GLOW.set(c, g); return g; };
 const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
 const show = (id, on) => $(id).classList.toggle('hide', !on);
 const toastEl = $('toast'); let toastT = 0;
@@ -590,9 +593,9 @@ const evoReady = v => !G.evo[v.id] && G.up[v.a] >= upMax(v.a) && G.up[v.b] >= up
 
 /* ---------- areas: each with its own look, a new shadow and its own final boss ---------- */
 const AREAS = [
-  { n: 'Nachtwald', bg: '#17233d', deco: 'tree', c1: '#1d3a3f', c2: '#285049', grass: '#2c4a52', fl: '#6fd6c8', stone: '#26344f', hp: 1, coin: 1, extra: 'dasher', boss: 'moth', bossN: 'Große Motte' },
-  { n: 'Eishöhle', bg: '#13294a', deco: 'ice', c1: '#5d8db5', c2: '#a9d6f2', grass: '#3d6a8a', fl: '#bff3ff', stone: '#24456a', hp: 1.3, coin: 1.3, extra: 'frost', boss: 'queen', bossN: 'Frostkönigin', lock: 'Besiege zuerst die Große Motte im Nachtwald' },
-  { n: 'Ruinen', bg: '#271c30', deco: 'pillar', c1: '#5a4a66', c2: '#8a7698', grass: '#4a3a52', fl: '#ffb36b', stone: '#3a2c44', hp: 1.65, coin: 1.6, extra: 'phantom', boss: 'king', bossN: 'Schattenkönig', lock: 'Besiege zuerst die Frostkönigin in der Eishöhle' }
+  { n: 'Nachtwald', bg: '#1b2c4c', tint: '8,22,40', glowA: '120,255,220', deco: 'tree', c1: '#1d3a3f', c2: '#285049', grass: '#2c4a52', fl: '#6fd6c8', stone: '#26344f', hp: 1, coin: 1, extra: 'dasher', boss: 'moth', bossN: 'Große Motte' },
+  { n: 'Eishöhle', bg: '#18355e', tint: '6,22,52', glowA: '140,220,255', deco: 'ice', c1: '#5d8db5', c2: '#a9d6f2', grass: '#3d6a8a', fl: '#bff3ff', stone: '#24456a', hp: 1.3, coin: 1.3, extra: 'frost', boss: 'queen', bossN: 'Frostkönigin', lock: 'Besiege zuerst die Große Motte im Nachtwald' },
+  { n: 'Ruinen', bg: '#30213c', tint: '30,8,40', glowA: '255,140,200', deco: 'pillar', c1: '#5a4a66', c2: '#8a7698', grass: '#4a3a52', fl: '#ffb36b', stone: '#3a2c44', hp: 1.65, coin: 1.6, extra: 'phantom', boss: 'king', bossN: 'Schattenkönig', lock: 'Besiege zuerst die Frostkönigin in der Eishöhle' }
 ];
 const areaOpen = i => i === 0 || !!save.areaWon[i - 1];
 const AR = () => AREAS[G ? G.area : save.area] || AREAS[0];
@@ -705,14 +708,14 @@ const auraR = () => G.shield > 0 ? 130 : G.up.aura ? (60 + G.up.aura * 13) * (G.
 const addWax = v => { G.wax += v * (1 + sl('waxf') * 0.1) * (1 + G.up.greed * 0.2) * (has('swarm') ? 2 : 1); };
 
 const ET = {
-  wisp:     { r: 9,  hp: 8,   spd: 95, dmg: 8,  xp: 1, col: '#3d4380', eye: '#d2c6ff' },
+  wisp:     { r: 9,  hp: 8,   spd: 95, dmg: 8,  xp: 1, col: '#4a4fb0', eye: '#c9b8ff' },
   shade:    { r: 14, hp: 22,  spd: 62, dmg: 12, xp: 2, col: '#2e3266', eye: '#a796ff' },
   spitter:  { r: 13, hp: 30,  spd: 55, dmg: 8,  xp: 3, col: '#24304a', eye: '#7dff9a' },
-  splitter: { r: 18, hp: 45,  spd: 55, dmg: 14, xp: 3, col: '#3a2a4a', eye: '#ffa94d' },
-  brute:    { r: 24, hp: 110, spd: 40, dmg: 22, xp: 6, col: '#2a2150', eye: '#ff6be0' },
-  dasher:   { r: 12, hp: 28,  spd: 70, dmg: 16, xp: 3, col: '#1e3448', eye: '#5ee7ff' },
-  frost:    { r: 13, hp: 34,  spd: 60, dmg: 10, xp: 3, col: '#2f5f86', eye: '#bff3ff' },
-  phantom:  { r: 14, hp: 40,  spd: 48, dmg: 16, xp: 4, col: '#3a1f4a', eye: '#ff9de2' },
+  splitter: { r: 18, hp: 45,  spd: 55, dmg: 14, xp: 3, col: '#5a3466', eye: '#ffa94d' },
+  brute:    { r: 24, hp: 110, spd: 40, dmg: 22, xp: 6, col: '#3d2a7a', eye: '#ff6be0' },
+  dasher:   { r: 12, hp: 28,  spd: 70, dmg: 16, xp: 3, col: '#1d4a66', eye: '#5ee7ff' },
+  frost:    { r: 13, hp: 34,  spd: 60, dmg: 10, xp: 3, col: '#3577b0', eye: '#8ff4ff' },
+  phantom:  { r: 14, hp: 40,  spd: 48, dmg: 16, xp: 4, col: '#5a2675', eye: '#ff7ade' },
   elite:    { r: 30, hp: 500, spd: 55, dmg: 28, xp: 25, col: '#1f1640', eye: '#ff4d6d' }
 };
 const hpScale = () => (1 + G.t / 70 + (G.t / 200) ** 2) * AR().hp;
@@ -796,7 +799,7 @@ function update(dt) {
   p.hurt = Math.max(0, p.hurt - dt); G.recoil = Math.max(0, G.recoil - dt); G.noAmmo = Math.max(0, (G.noAmmo || 0) - dt);
   // cosmetic trail
   const cos = curCos();
-  if (cos.trail && ml > .1) { G.trailT -= dt; if (G.trailT <= 0) { G.trailT = .04; G.fx.push({ x: p.x + rnd(-5, 5), y: p.y + 6, vx: -mx * 30 + rnd(-10, 10), vy: -my * 30 + rnd(-10, 10), life: .5, c: cos.trail === 'rainbow' ? `hsl(${(G.t * 300) % 360},90%,65%)` : cos.trail }); } }
+  if (cos.trail && ml > .1) { G.trailT -= dt; if (G.trailT <= 0) { G.trailT = .04; G.fx.push({ x: p.x + rnd(-5, 5), y: p.y + 6, vx: -mx * 30 + rnd(-10, 10), vy: -my * 30 + rnd(-10, 10), life: .5, c: cos.trail === 'rainbow' ? `hsl(${((G.t * 10) | 0) % 12 * 30},90%,65%)` : cos.trail }); } }
   const ma = maxAmmo(); if (G.ammo < ma) { const before = Math.floor(G.ammo); G.ammo = Math.min(ma, G.ammo + dt / reloadTime()); if (Math.floor(G.ammo) > before) blip(1500, .03, 'sine', .06); }
   for (let i = 0; i < 3; i++) G.pcd[i] = Math.max(0, G.pcd[i] - dt);
   G.shield = Math.max(0, G.shield - dt);
@@ -806,6 +809,7 @@ function update(dt) {
   if (G.evo.comet) { G.trailT2 -= dt; if (G.trailT2 <= 0 && ml > .1) { G.trailT2 = .07; G.trail.push({ x: p.x, y: p.y, life: 1.4 }); } for (const q of G.trail) q.life -= dt; G.trail = G.trail.filter(q => q.life > 0); G.trailHit -= dt; if (G.trailHit <= 0) { G.trailHit = .3; for (const e of G.en) { if (e.hp <= 0) continue; for (const q of G.trail) if ((e.x - q.x) ** 2 + (e.y - q.y) ** 2 < (24 + e.r) ** 2) { hurt(e, 22 * dmgMul()); break; } } } }
   // daily challenge goal
   if (G.chal && !G.chalDone && G.t >= 180) chalWon();
+  if (G.chal) { const cs = G.chalDone ? '🎯 Herausforderung geschafft!' : '🎯 ' + G.chalN + ' · noch ' + fmt(Math.max(0, 180 - G.t)); if (cs !== G.chalS) { G.chalS = cs; $('chalbar').textContent = cs; } }
   // spawning
   if (!G.opened) { G.opened = true; for (let i = 0; i < 14; i++) spawn('wisp', i / 14 * 6.283); }
   if (G.t < 300 || G.endless) {
@@ -930,11 +934,11 @@ function update(dt) {
   const born = [];
   for (const e of G.en) if (e.hp <= 0 && !e.dead) {
     e.dead = true; if (e.silent) continue; G.kills++;
-    for (let i = 0; i < 6; i++) G.fx.push({ x: e.x, y: e.y, vx: rnd(-90, 90), vy: rnd(-90, 90), life: .5, c: e.eye });
+    for (let i = 0; i < 8; i++) G.fx.push({ x: e.x, y: e.y, vx: rnd(-120, 120), vy: rnd(-120, 120), life: .55, c: e.eye });
     if (e.type === 'boss') { win(); continue; }
     G.gems.push({ x: e.x, y: e.y, v: e.xp, big: e.xp >= 6 });
     if (e.type === 'elite') G.chests.push({ x: e.x, y: e.y, t: 0, kind: 'normal' });
-    if (e.type === 'knight') { G.chests.push({ x: e.x, y: e.y, t: 0, kind: 'mythic' }); G.boss = null; $('boss').style.display = 'none'; toast('Schattenritter besiegt!'); addWax(80); }
+    if (e.type === 'knight') { G.chests.push({ x: e.x, y: e.y, t: 0, kind: 'mythic' }); if (G.boss === e) { G.boss = null; $('boss').style.display = 'none'; } toast('Schattenritter besiegt!'); addWax(80); }
     if (e.type === 'splitter') for (let k = 0; k < 3; k++) born.push(mkEnemy('wisp', e.x + rnd(-14, 14), e.y + rnd(-14, 14)));
   }
   G.en = G.en.filter(e => !e.dead).concat(born);
@@ -1003,8 +1007,8 @@ function draw() {
     for (const g of G.gems) { cx.fillStyle = g.big ? '#ffe7a8' : '#ffc86b'; const s = g.big ? 6 : 4; cx.beginPath(); cx.moveTo(g.x, g.y - s); cx.lineTo(g.x + s * .7, g.y); cx.lineTo(g.x, g.y + s); cx.lineTo(g.x - s * .7, g.y); cx.fill(); }
     for (const c of G.chests) drawChest(c.x, c.y - Math.abs(Math.sin(c.t * 4)) * 6, c.kind);
     const ar = auraR();
-    if (ar) { const gr = cx.createRadialGradient(p.x, p.y, ar * .4, p.x, p.y, ar); const col = G.shield > 0 ? '255,240,180' : cos.glow; gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(.85, `rgba(${col},.18)`); gr.addColorStop(1, `rgba(${col},.5)`); cx.fillStyle = gr; cx.beginPath(); cx.arc(p.x, p.y, ar, 0, 7); cx.fill(); }
-    if (G.trail.length) for (const q of G.trail) { cx.fillStyle = `rgba(255,${150 + q.life * 60 | 0},60,${Math.min(.7, q.life * .6)})`; cx.beginPath(); cx.arc(q.x, q.y, 10 + q.life * 6, 0, 7); cx.fill(); }
+    if (ar) { const gr = cx.createRadialGradient(p.x, p.y, ar * .4, p.x, p.y, ar); const col = G.shield > 0 ? '255,240,180' : cos.glow; gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(.85, `rgba(${col},${G.evo.halo ? .1 : .18})`); gr.addColorStop(1, `rgba(${col},.5)`); cx.fillStyle = gr; cx.beginPath(); cx.arc(p.x, p.y, ar, 0, 7); cx.fill(); }
+    if (G.trail.length) for (const q of G.trail) { cx.fillStyle = `rgba(255,${120 + q.life * 60 | 0},40,${Math.min(.5, q.life * .4)})`; cx.beginPath(); cx.arc(q.x, q.y, 8 + q.life * 5, 0, 7); cx.fill(); }
     for (const e of G.en) drawEnemy(e);
     cx.fillStyle = '#fff1c4';
     for (const s of G.sp) { cx.beginPath(); cx.arc(s.x, s.y, 4, 0, 7); cx.fill(); }
@@ -1027,10 +1031,18 @@ function draw() {
   const R = (G ? lightR() : 230) * SC, px = W / 2 + sh, py = H / 2 + sh;
   const flick = 1 + Math.sin(t * 9) * .015 + Math.sin(t * 23) * .01;
   const dk = cx.createRadialGradient(px, py, R * .15, px, py, R * flick);
-  dk.addColorStop(0, `rgba(${cos.glow},.14)`); dk.addColorStop(.6, 'rgba(6,8,20,.12)'); dk.addColorStop(1, 'rgba(4,5,14,.86)');
+  dk.addColorStop(0, `rgba(${cos.glow},.16)`); dk.addColorStop(.6, `rgba(${A.tint || '6,8,20'},.1)`); dk.addColorStop(1, `rgba(${A.tint || '4,5,14'},.8)`);
   cx.fillStyle = dk; cx.fillRect(0, 0, W, H);
   if (G) {
     world();
+    cx.globalCompositeOperation = 'lighter';
+    for (const g of G.gems) { const gs = g.big ? 30 : 20; cx.drawImage(glowSpr('#ffc24a'), g.x - gs / 2, g.y - gs / 2, gs, gs); }
+    for (const e of G.en) { const gs = e.r * (e.type === 'boss' ? 5 : 3.6); cx.globalAlpha = e.type === 'phantom' ? .5 : .75; cx.drawImage(glowSpr(e.eye), e.x - gs / 2, e.y - gs / 2, gs, gs); }
+    for (const q of G.trail) { cx.globalAlpha = Math.min(1, q.life * .8); const gs = 30 + q.life * 16; cx.drawImage(glowSpr(q.life > .9 ? '#ffd27a' : '#ff7a3a'), q.x - gs / 2, q.y - gs / 2, gs, gs); }
+    cx.globalAlpha = 1;
+    for (const s of G.sp) cx.drawImage(glowSpr(G.evo.rainbow ? `hsl(${((s.x + s.y) / 40 | 0) % 12 * 30},100%,65%)` : '#ffcf6a'), s.x - 18, s.y - 18, 36, 36);
+    for (const f of G.fx) { cx.globalAlpha = Math.min(1, f.life * 2) * .8; cx.drawImage(glowSpr(f.c), f.x - 9, f.y - 9, 18, 18); }
+    cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
     for (const e of G.en) {
       const s = e.r / 7, bl = (Math.sin(e.wob * .7) > .97) ? .2 : 1;
       cx.fillStyle = (e.wind > 0 && Math.sin(G.t * 40) > 0) ? '#fff' : e.eye;
@@ -1041,7 +1053,7 @@ function draw() {
     for (const c of G.chests) { cx.fillStyle = c.kind === 'mythic' ? 'rgba(255,79,123,.3)' : 'rgba(255,210,63,.25)'; cx.beginPath(); cx.arc(c.x, c.y - 4, 28, 0, 7); cx.fill(); }
     for (const b of G.bolts) { cx.strokeStyle = `rgba(220,235,255,${b.life * 4})`; cx.lineWidth = 3; cx.shadowColor = '#9fd0ff'; cx.shadowBlur = 12; cx.beginPath(); b.pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.stroke(); cx.shadowBlur = 0; }
     for (const s of G.stars) { const k = Math.max(0, s.t) / .25; cx.strokeStyle = '#fff6c2'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(s.x + 60 * k, s.y - 260 * k); cx.lineTo(s.x + 60 * k + 12, s.y - 260 * k - 50); cx.stroke(); }
-    for (const r of G.rings) { cx.strokeStyle = `rgba(255,236,170,${Math.min(1, r.life * 2)})`; cx.lineWidth = 5; cx.beginPath(); cx.arc(r.x, r.y, r.r, 0, 7); cx.stroke(); }
+    for (const r of G.rings) { cx.strokeStyle = G.evo.nova && r.max < 60 ? `rgba(255,150,60,${Math.min(1, r.life * 4)})` : `rgba(255,236,170,${Math.min(1, r.life * 2)})`; cx.lineWidth = 5; cx.beginPath(); cx.arc(r.x, r.y, r.r, 0, 7); cx.stroke(); }
     for (const f of G.fx) { cx.globalAlpha = Math.min(1, f.life * 2); cx.fillStyle = f.c; cx.fillRect(f.x - 2, f.y - 2, 4, 4); } cx.globalAlpha = 1;
     const ma = maxAmmo(), bw = 15, gap = 3, tw = ma * bw + (ma - 1) * gap, bx = p.x - tw / 2, by = p.y - (cos.hat ? 58 : 44);
     for (let i = 0; i < ma; i++) {
@@ -1250,7 +1262,7 @@ function startRun(chal) {
   ['menu', 'over', 'shop', 'ward', 'chestsOv'].forEach(i => show(i, false));
   Poki.commercial(() => setMute(true)).then(() => {
     setMute(save.muted); newRun(chal); hudCache = ''; $('boss').style.display = 'none'; resetSticks();
-    show('chalbar', !!chal); if (chal) $('chalbar').textContent = '🎯 ' + todayChal().map(c => c.n).join(' + ') + ' · überlebe 3:00';
+    show('chalbar', !!chal); if (chal) { G.chalN = chal.map(id => CHAL.find(c => c.id === id).n).join(' + '); G.chalS = ''; }
     if (!chal && G.area) toast(AREAS[G.area].n);
     show('hud', true); show('pw', true); state = 'play'; Poki.start(); tutStart();
   });
@@ -1274,7 +1286,7 @@ $('ups').addEventListener('click', ev => {
 });
 $('reroll').onclick = () => { $('reroll').disabled = true; Poki.rewarded('small', () => setMute(true)).then(ok => { setMute(save.muted); if (ok) { G.rerolled = true; show('levelup', false); openLevelUp(); } else $('reroll').disabled = false; }); };
 function pause() { if (state !== 'play') return; state = 'paused'; Poki.stop(); resetSticks(); $('mute').textContent = 'Ton: ' + (save.muted ? 'aus' : 'an'); show('paused', true); }
-function resume() { show('paused', false); Poki.commercial(() => setMute(true)).then(() => { setMute(save.muted); state = 'play'; Poki.start(); }); }
+function resume() { show('paused', false); state = 'play'; Poki.start(); }
 $('pause').onclick = pause; $('resume').onclick = resume;
 $('mute').onclick = () => { save.muted = !save.muted; persist(); setMute(save.muted); $('mute').textContent = 'Ton: ' + (save.muted ? 'aus' : 'an'); };
 $('quit').onclick = () => { show('paused', false); endRun(false); };
