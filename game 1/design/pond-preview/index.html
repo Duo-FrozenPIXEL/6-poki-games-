@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teich – Medium Poly</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: verspielt, sommerlich, wie ein Asset-Viewer eines Indie-Games
+   IDEA: ein Modell-Prüfstand – das Asset dreht sich auf seinem Rasenstück
+   PICTURE: der 3D-Teich selbst, bildschirmfüllend
+   COLOUR and TYPE: tiefes Gartengrün, Wasser-Türkis, Seerosen-Pink als Akzent; Rubik
+   LAYOUT: Vollbild-Szene, Titel oben links, Steuerleiste unten, wrappt auf dem Handy */
+:root{color-scheme:light dark;--bg:light-dark(#cfe6ef,#0e1a1f);--ink:light-dark(#14261c,#e8f2ec);--panel:light-dark(rgba(255,255,255,.82),rgba(16,30,24,.82));--line:light-dark(#b9cfc2,#2c4538);--acc:#ff6f9f;--accInk:#3b0a1c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;left:16px;top:14px;right:16px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;pointer-events:none}
+.hud>*{pointer-events:auto;background:var(--panel);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+h1{margin:0;font-size:22px;line-height:1.1;font-weight:600}
+.sub{margin:2px 0 0;font-size:13px;opacity:.75}
+.stats{font-size:13px;text-align:right;white-space:nowrap}
+.stats b{font-size:20px;font-variant-numeric:tabular-nums}
+.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:min(960px,calc(100% - 24px));display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--panel);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+.bar label{display:flex;align-items:center;gap:6px;font-size:14px;min-height:44px;cursor:pointer}
+.bar input[type=range]{width:120px;accent-color:var(--acc)}
+.bar input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+button{font:600 14px Rubik,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--acc);color:var(--accInk);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.val{font-variant-numeric:tabular-nums;width:3.2em}
+.sep{flex:1}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:15px;opacity:.7}
+@media(max-width:600px){h1{font-size:18px}.sub{display:none}.bar{gap:2px 10px}.bar input[type=range]{width:90px}}
+</style>
+</head>
+<body>
+<div id="load">Lade 3D-Szene …</div>
+<div id="stage"></div>
+<div class="hud">
+  <div><h1>Teich – Medium Poly</h1><p class="sub">Neuentwurf für den Villengarten · ziehen zum Drehen, scrollen zum Zoomen</p></div>
+  <div class="stats"><b id="tris">–</b><br>Dreiecke</div>
+</div>
+<div class="bar">
+  <label>Radius <input id="r" type="range" min="1.6" max="4" step="0.1" value="2.6"><span class="val" id="rv">2.6 m</span></label>
+  <label><input id="pads" type="checkbox" checked> Seerosen</label>
+  <label><input id="reeds" type="checkbox" checked> Schilf</label>
+  <label><input id="fish" type="checkbox" checked> Kois</label>
+  <label><input id="jetty" type="checkbox"> Steg</label>
+  <label><input id="wire" type="checkbox"> Drahtgitter</label>
+  <span class="sep"></span>
+  <button class="ghost" id="spin" aria-pressed="true">Drehen: an</button>
+  <button id="seed">Neu würfeln</button>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+{
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+stage.appendChild(renderer.domElement);
+$('load').remove();
+
+const scene = new THREE.Scene();
+const SKY = new THREE.Color(0xbfe0ec);
+scene.background = SKY;
+scene.fog = new THREE.Fog(SKY, 16, 34);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 100);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = 1.38;
+controls.minDistance = 2.5;
+controls.maxDistance = 22;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.6;
+
+scene.add(new THREE.HemisphereLight(0xdff2ff, 0x4a6b33, 1.25));
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
+sun.position.set(6, 9, 4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 30 });
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.02;
+scene.add(sun);
+
+// ---------- Helfer ----------
+const rngOf = s => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+const hash3 = (x, y, z, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + s * 19.3) * 43758.5453; return v - Math.floor(v); };
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const C = h => new THREE.Color(h);
+const WATER_Y = -0.07;
+const mats = [];
+const M = (o, Kind = THREE.MeshStandardMaterial) => { const m = new Kind({ flatShading: true, ...o }); mats.push(m); return m; };
+
+let state = { r: 2.6, seed: 7 };
+let world = null, anim = [];
+
+function shapeFn(r, rng) {
+  const p = [rng() * 6.3, rng() * 6.3, rng() * 6.3], k = [0.14 + rng() * 0.08, 0.06 + rng() * 0.06, 0.03 + rng() * 0.03];
+  return a => r * (1 + k[0] * Math.sin(2 * a + p[0]) + k[1] * Math.sin(3 * a + p[1]) + k[2] * Math.sin(5 * a + p[2]));
+}
+function waveY(x, z, t) {
+  return WATER_Y + 0.011 * Math.sin(x * 2.6 + t * 1.3) + 0.008 * Math.sin(z * 3.4 - t * 1.05) + 0.004 * Math.sin((x + z) * 6 + t * 2.2);
+}
+
+// Polar-Gitter in normierten Koordinaten: Ring d=1 liegt exakt auf der Uferlinie
+function polarGrid(R, r, dVals, segs, posFn) {
+  const pts = [[0, 0, 0, 0]];
+  for (let i = 1; i < dVals.length; i++) for (let j = 0; j < segs; j++) {
+    const a = (j + (i % 2) * 0.5) / segs * Math.PI * 2, d = dVals[i];
+    const rad = lerp(d * R(a), d * r * 1.05, sstep(1.3, 3, d));
+    pts.push(posFn(Math.cos(a) * rad, Math.sin(a) * rad, d, a));
+  }
+  const tris = [];
+  for (let j = 0; j < segs; j++) tris.push([0, 1 + (j + 1) % segs, 1 + j]);
+  for (let i = 1; i < dVals.length - 1; i++) {
+    const o = 1 + (i - 1) * segs, n = o + segs, odd = i % 2;
+    for (let j = 0; j < segs; j++) {
+      const j1 = (j + 1) % segs, a = o + j, b = o + j1;
+      if (odd) { const c = n + j, e = n + j1; tris.push([a, b, e], [a, e, c]); }
+      else { const c = n + j, e = n + j1; tris.push([a, b, c], [b, e, c]); }
+    }
+  }
+  return { pts, tris };
+}
+
+function buildTerrain(R, r, rng, s) {
+  const dVals = [0, .08, .2, .34, .48, .6, .7, .79, .86, .92, .97, 1, 1.05, 1.12, 1.22, 1.36, 1.55, 1.8, 2.1, 2.5, 3.0];
+  const { pts, tris } = polarGrid(R, r, dVals, 56, (x, z, d) => {
+    const j = d > 0.05 && d < 2.9 ? 0.06 : 0;
+    x += (hash3(x, 0, z, s) - 0.5) * j; z += (hash3(z, 1, x, s) - 0.5) * j;
+    let y;
+    if (d < 1) y = lerp(-0.62, 0.0, sstep(0.3, 1.0, d)) + (hash3(x, 2, z, s) - 0.5) * 0.06 * sstep(0.15, 0.45, d);
+    else y = 0.035 * sstep(1, 1.06, d) * (1 - sstep(1.1, 1.45, d)) + (hash3(x, 3, z, s) - 0.5) * 0.045 * sstep(1.2, 1.6, d);
+    return [x, y, z, d];
+  });
+  const pos = [], col = [];
+  const gA = C(0x5f9a3a), gB = C(0x7cb24a), mud = C(0x7a6446), sand = C(0xa48f68), deep = C(0x23383a), shal = C(0x4f5f45);
+  const tmp = new THREE.Color();
+  for (const t of tris) {
+    const [a, b, c] = t.map(i => pts[i]);
+    const d = (a[3] + b[3] + c[3]) / 3, y = (a[1] + b[1] + c[1]) / 3, v = rng();
+    if (y < WATER_Y - 0.01) tmp.copy(shal).lerp(deep, sstep(-0.12, -0.55, y)).offsetHSL(0, 0, (v - 0.5) * 0.04 * sstep(0.2, 0.5, d));
+    else if (d < 1.07) tmp.copy(mud).lerp(sand, v * 0.6);
+    else tmp.copy(gA).lerp(gB, v).offsetHSL(0, 0, -sstep(1.6, 3, d) * 0.04);
+    for (const p of [a, b, c]) { pos.push(p[0], p[1], p[2]); col.push(tmp.r, tmp.g, tmp.b); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, M({ vertexColors: true, roughness: 0.95 }));
+  m.receiveShadow = true;
+  return m;
+}
+
+function buildWater(R, r) {
+  const { pts, tris } = polarGrid(R, r, [0, .07, .2, .33, .46, .58, .69, .79, .87, .94, 1.0], 40, (x, z) => [x, WATER_Y, z]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p.slice(0, 3)), 3));
+  g.setIndex(tris.flat());
+  const m = new THREE.Mesh(g, M({ color: 0x2c7f8e, specular: 0xffffff, shininess: 110, transparent: true, opacity: 0.6, depthWrite: false }, THREE.MeshPhongMaterial));
+  m.receiveShadow = true;
+  m.renderOrder = 2;
+  const p = g.attributes.position;
+  anim.push(t => { for (let i = 0; i < p.count; i++) p.setY(i, waveY(p.getX(i), p.getZ(i), t)); p.needsUpdate = true; });
+  return m;
+}
+
+function rockGeo(size, s, flat) {
+  const g = new THREE.IcosahedronGeometry(size, 1), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = 1 + (hash3(Math.round(x * 1e3), Math.round(y * 1e3), Math.round(z * 1e3), s) - 0.5) * 0.42;
+    p.setXYZ(i, x * k * 1.15, Math.max(y * k * flat, -size * 0.25), z * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+function buildRocks(R, rng, s, skip) {
+  const grp = new THREE.Group();
+  const tones = [0x8f8a80, 0x7d7a74, 0xa09a8c, 0x6f6c66, 0x958b78].map(c => M({ color: c, roughness: 0.92 }));
+  const L = 2 * Math.PI * R(0);
+  const n = Math.round(L / 0.42);
+  for (let i = 0; i < n; i++) {
+    const a = (i + rng() * 0.4) / n * Math.PI * 2;
+    if (skip.some(([s0, s1]) => a > s0 && a < s1)) continue;
+    const size = 0.16 + rng() * 0.15, d = R(a) * (0.99 + rng() * 0.08);
+    const m = new THREE.Mesh(rockGeo(size, s + i, 0.55 + rng() * 0.25), tones[Math.floor(rng() * tones.length)]);
+    m.position.set(Math.cos(a) * d, 0.02 + size * 0.1, Math.sin(a) * d);
+    m.rotation.set((rng() - 0.5) * 0.4, rng() * 6.3, (rng() - 0.5) * 0.4);
+    m.castShadow = m.receiveShadow = true;
+    grp.add(m);
+    if (rng() < 0.45) {
+      const s2 = size * (0.4 + rng() * 0.3), d2 = d + (rng() < 0.5 ? -1 : 1) * (size + s2) * 0.7;
+      const m2 = new THREE.Mesh(rockGeo(s2, s + i * 7, 0.6), tones[Math.floor(rng() * tones.length)]);
+      m2.position.set(Math.cos(a + 0.05) * d2, d2 < d ? WATER_Y + 0.01 : 0.02, Math.sin(a + 0.05) * d2);
+      m2.rotation.y = rng() * 6.3;
+      m2.castShadow = m2.receiveShadow = true;
+      grp.add(m2);
+    }
+  }
+  return grp;
+}
+
+function buildPads(R, rng) {
+  const grp = new THREE.Group();
+  const padMats = [M({ color: 0x3f8a34, roughness: 0.6, side: THREE.DoubleSide }), M({ color: 0x5a9e3c, roughness: 0.6, side: THREE.DoubleSide })];
+  const petal = M({ color: 0xffb3cb, roughness: 0.5 }), petal2 = M({ color: 0xfff3f6, roughness: 0.5 }), core = M({ color: 0xffd23f, roughness: 0.5 });
+  const n = 5 + Math.floor(rng() * 4);
+  for (let i = 0; i < n; i++) {
+    const a = rng() * 6.3, d = R(a) * (0.35 + rng() * 0.45), size = 0.13 + rng() * 0.1;
+    const g = new THREE.CircleGeometry(size, 11, 0.25, Math.PI * 1.86).rotateX(-Math.PI / 2);
+    const pad = new THREE.Group();
+    pad.add(new THREE.Mesh(g, padMats[i % 2]));
+    pad.children[0].receiveShadow = true;
+    if (i % 3 === 0) {
+      const fl = new THREE.Group();
+      for (let k = 0; k < 7; k++) {
+        const p = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 4), k % 2 ? petal : petal2);
+        const ang = k / 7 * Math.PI * 2;
+        p.position.set(Math.cos(ang) * 0.035, 0.035, Math.sin(ang) * 0.035);
+        p.rotation.set(0, -ang, 0); p.rotateZ(-0.6);
+        p.castShadow = true;
+        fl.add(p);
+      }
+      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.022, 0), core);
+      c.position.y = 0.035;
+      fl.add(c);
+      fl.position.set(size * 0.2, 0, -size * 0.1);
+      pad.add(fl);
+    }
+    const x = Math.cos(a) * d, z = Math.sin(a) * d, rot = rng() * 6.3, ph = rng() * 6;
+    pad.rotation.y = rot;
+    grp.add(pad);
+    anim.push(t => { pad.position.set(x, waveY(x, z, t) + 0.004, z); pad.rotation.y = rot + Math.sin(t * 0.4 + ph) * 0.08; });
+  }
+  return grp;
+}
+
+function buildReeds(R, rng, a0, a1) {
+  const grp = new THREE.Group();
+  const greens = [0x5f8f3a, 0x7aa548, 0x4f7a32].map(c => M({ color: c, roughness: 0.8 }));
+  const brown = M({ color: 0x6b4428, roughness: 0.85 });
+  for (let c = 0; c < 3; c++) {
+    const a = lerp(a0, a1, (c + 0.5) / 3) + (rng() - 0.5) * 0.15, d = R(a) * (0.93 + rng() * 0.14);
+    const clump = new THREE.Group();
+    clump.position.set(Math.cos(a) * d, -0.03, Math.sin(a) * d);
+    const blades = 9 + Math.floor(rng() * 5);
+    for (let i = 0; i < blades; i++) {
+      const h = 0.6 + rng() * 0.7, stem = new THREE.Group();
+      const b = new THREE.Mesh(new THREE.ConeGeometry(0.022, h, 4), greens[i % 3]);
+      b.position.y = h / 2;
+      b.castShadow = true;
+      stem.add(b);
+      if (rng() < 0.35) {
+        const head = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 6), brown);
+        head.position.y = h * 0.82;
+        head.castShadow = true;
+        stem.add(head);
+      }
+      stem.position.set((rng() - 0.5) * 0.3, 0, (rng() - 0.5) * 0.3);
+      const lx = (rng() - 0.5) * 0.25, lz = (rng() - 0.5) * 0.25, ph = rng() * 6;
+      stem.rotation.set(lx, 0, lz);
+      clump.add(stem);
+      anim.push(t => { stem.rotation.x = lx + Math.sin(t * 1.4 + ph) * 0.04; stem.rotation.z = lz + Math.sin(t * 1.1 + ph * 1.3) * 0.05; });
+    }
+    grp.add(clump);
+  }
+  return grp;
+}
+
+function buildTufts(R, r, rng) {
+  const grp = new THREE.Group();
+  const greens = [0x6ea640, 0x86bb52, 0x5d9535].map(c => M({ color: c, roughness: 0.85 }));
+  for (let i = 0; i < 26; i++) {
+    const a = rng() * 6.3, d = R(a) * (1.12 + rng() * 0.5);
+    const tuft = new THREE.Group();
+    for (let k = 0; k < 4; k++) {
+      const h = 0.12 + rng() * 0.14, b = new THREE.Mesh(new THREE.ConeGeometry(0.018, h, 3), greens[(i + k) % 3]);
+      b.position.set((rng() - 0.5) * 0.08, h / 2, (rng() - 0.5) * 0.08);
+      b.rotation.set((rng() - 0.5) * 0.6, 0, (rng() - 0.5) * 0.6);
+      tuft.add(b);
+    }
+    tuft.position.set(Math.cos(a) * d, 0.02, Math.sin(a) * d);
+    grp.add(tuft);
+  }
+  return grp;
+}
+
+function buildFish(R, rng) {
+  const grp = new THREE.Group();
+  const colors = [[0xff7a2a, 0xfff4ea], [0xfff4ea, 0xe0402a], [0xffa531, 0xffa531]];
+  for (let i = 0; i < 3; i++) {
+    const [c1, c2] = colors[i], f = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 5), M({ color: c1, roughness: 0.4 }));
+    body.scale.set(2.3, 0.75, 0.9);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.1, 4), M({ color: c2, roughness: 0.4 }));
+    tail.rotation.z = Math.PI / 2; tail.position.x = -0.17; tail.scale.z = 0.3;
+    f.add(body, tail);
+    grp.add(f);
+    const rad = 0.35 + rng() * 0.25, sp = (0.25 + rng() * 0.2) * (i % 2 ? -1 : 1), ph = rng() * 6.3, depth = 0.06 + rng() * 0.06;
+    anim.push(t => {
+      const a = ph + t * sp, ra = R(a) * rad;
+      f.position.set(Math.cos(a) * ra, WATER_Y - depth, Math.sin(a) * ra);
+      f.rotation.y = -a - (sp > 0 ? Math.PI / 2 : -Math.PI / 2);
+      tail.rotation.y = Math.sin(t * 9 + ph) * 0.5;
+    });
+  }
+  return grp;
+}
+
+function buildJetty(R, a) {
+  const grp = new THREE.Group();
+  const wood = [0x9a7048, 0x8a6340, 0xa77d52].map(c => M({ color: c, roughness: 0.85 }));
+  const post = M({ color: 0x5e4630, roughness: 0.9 });
+  const len = 1.6, w = 0.7;
+  for (let i = 0; i < 9; i++) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(len / 9 - 0.02, 0.04, w), wood[i % 3]);
+    p.position.set(-len / 2 + (i + 0.5) * len / 9, 0.1 + (i % 2) * 0.004, 0);
+    p.rotation.x = (i % 3 - 1) * 0.015;
+    p.castShadow = p.receiveShadow = true;
+    grp.add(p);
+  }
+  for (const x of [-len / 2 + 0.08, len / 2 - 0.08]) for (const z of [-w / 2 + 0.05, w / 2 - 0.05]) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.7, 6), post);
+    p.position.set(x, -0.22, z);
+    p.castShadow = true;
+    grp.add(p);
+  }
+  const d = R(a);
+  grp.position.set(Math.cos(a) * (d - 0.35), 0, Math.sin(a) * (d - 0.35));
+  grp.rotation.y = -a;
+  return grp;
+}
+
+function build() {
+  if (world) { scene.remove(world); world.traverse(o => o.geometry && o.geometry.dispose()); mats.splice(0).forEach(m => m.dispose()); }
+  anim = [];
+  const { r, seed } = state, rng = rngOf(seed * 9973 + 17);
+  const R = shapeFn(r, rng);
+  const reedA = rng() * 6.3, jettyA = reedA + Math.PI * (0.8 + rng() * 0.3);
+  const opts = { pads: $('pads').checked, reeds: $('reeds').checked, fish: $('fish').checked, jetty: $('jetty').checked };
+  const skip = [];
+  if (opts.reeds) skip.push([reedA - 0.05, reedA + 0.5]);
+  if (opts.jetty) skip.push([jettyA - 0.22, jettyA + 0.22]);
+  // Kieselstrand: kleine Lücke ohne Steine
+  const beach = jettyA + 1.3 + rng(); skip.push([beach % 6.283, beach % 6.283 + 0.35]);
+  world = new THREE.Group();
+  world.add(buildTerrain(R, r, rng, seed), buildWater(R, r), buildRocks(R, rng, seed, skip), buildTufts(R, r, rng));
+  if (opts.pads) world.add(buildPads(R, rng));
+  if (opts.reeds) world.add(buildReeds(R, rng, reedA, reedA + 0.45));
+  if (opts.fish) world.add(buildFish(R, rng));
+  if (opts.jetty) world.add(buildJetty(R, jettyA));
+  scene.add(world);
+  setWire($('wire').checked);
+}
+function setWire(on) { for (const m of mats) m.wireframe = on; }
+function frameCam() {
+  const r = state.r;
+  camera.position.set(r * 1.9 + 1.5, r * 1.25 + 1.2, r * 2.1 + 1.6);
+  controls.target.set(0, -0.1, 0);
+}
+
+// ---------- UI ----------
+$('r').addEventListener('input', e => { state.r = +e.target.value; $('rv').textContent = state.r.toFixed(1) + ' m'; build(); });
+$('seed').addEventListener('click', () => { state.seed = Math.floor(Math.random() * 1e5); build(); });
+for (const id of ['pads', 'reeds', 'fish', 'jetty']) $(id).addEventListener('change', build);
+$('wire').addEventListener('change', e => setWire(e.target.checked));
+$('spin').addEventListener('click', e => {
+  controls.autoRotate = !controls.autoRotate;
+  e.target.textContent = 'Drehen: ' + (controls.autoRotate ? 'an' : 'aus');
+  e.target.setAttribute('aria-pressed', controls.autoRotate);
+});
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { controls.autoRotate = false; $('spin').textContent = 'Drehen: aus'; }
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = w < 600 ? 50 : 38;
+  camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize);
+ro.observe(stage);
+
+build();
+frameCam();
+resize();
+const clock = new THREE.Clock();
+let triT = 0;
+renderer.setAnimationLoop(() => {
+  const t = clock.getElapsedTime();
+  for (const f of anim) f(t);
+  controls.update();
+  renderer.render(scene, camera);
+  if (t - triT > 0.5) {
+    triT = t;
+    let n = 0;
+    world.traverse(o => { if (o.isMesh && o.visible) { const g = o.geometry; n += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+    $('tris').textContent = Math.round(n).toLocaleString('de-DE');
+  }
+});
+}
+</script>
+</body>
