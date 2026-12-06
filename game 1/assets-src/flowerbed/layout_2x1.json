@@ -1,0 +1,263 @@
+{
+ "w": 2.0,
+ "d": 1.0,
+ "seed": 7,
+ "plants": [
+  {
+   "name": "allium",
+   "x": 0.424,
+   "z": 0.079,
+   "rotY": 3.119,
+   "scale": 1.008,
+   "radius": 0.13
+  },
+  {
+   "name": "lavender",
+   "x": 0.847,
+   "z": -0.051,
+   "rotY": 1.13,
+   "scale": 1.067,
+   "radius": 0.19
+  },
+  {
+   "name": "lavender",
+   "x": -0.01,
+   "z": -0.048,
+   "rotY": 3.826,
+   "scale": 0.898,
+   "radius": 0.19
+  },
+  {
+   "name": "allium",
+   "x": -0.316,
+   "z": -0.131,
+   "rotY": 6.045,
+   "scale": 0.899,
+   "radius": 0.13
+  },
+  {
+   "name": "lavender",
+   "x": -0.862,
+   "z": -0.013,
+   "rotY": 4.38,
+   "scale": 0.896,
+   "radius": 0.19
+  },
+  {
+   "name": "allium",
+   "x": -0.564,
+   "z": 0.04,
+   "rotY": 2.5,
+   "scale": 1.1,
+   "radius": 0.13
+  },
+  {
+   "name": "allium",
+   "x": 0.286,
+   "z": -0.117,
+   "rotY": 2.441,
+   "scale": 1.051,
+   "radius": 0.13
+  },
+  {
+   "name": "allium",
+   "x": 0.51,
+   "z": -0.136,
+   "rotY": 1.643,
+   "scale": 0.937,
+   "radius": 0.13
+  },
+  {
+   "name": "lavender",
+   "x": -0.288,
+   "z": 0.13,
+   "rotY": 0.448,
+   "scale": 0.966,
+   "radius": 0.19
+  },
+  {
+   "name": "tulip_red",
+   "x": -0.647,
+   "z": 0.273,
+   "rotY": 2.328,
+   "scale": 0.92,
+   "radius": 0.14
+  },
+  {
+   "name": "daisy",
+   "x": -0.78,
+   "z": -0.34,
+   "rotY": 2.543,
+   "scale": 0.996,
+   "radius": 0.15
+  },
+  {
+   "name": "marigold",
+   "x": -0.468,
+   "z": -0.3,
+   "rotY": 2.127,
+   "scale": 0.894,
+   "radius": 0.13
+  },
+  {
+   "name": "marigold",
+   "x": 0.313,
+   "z": 0.374,
+   "rotY": 0.098,
+   "scale": 0.99,
+   "radius": 0.13
+  },
+  {
+   "name": "tulip_yellow",
+   "x": 0.166,
+   "z": -0.301,
+   "rotY": 3.333,
+   "scale": 1.043,
+   "radius": 0.14
+  },
+  {
+   "name": "hosta",
+   "x": 0.769,
+   "z": 0.362,
+   "rotY": 2.95,
+   "scale": 0.989,
+   "radius": 0.19
+  },
+  {
+   "name": "daisy",
+   "x": -0.175,
+   "z": -0.342,
+   "rotY": 5.016,
+   "scale": 1.081,
+   "radius": 0.15
+  },
+  {
+   "name": "tulip_yellow",
+   "x": 0.774,
+   "z": -0.348,
+   "rotY": 2.167,
+   "scale": 1.081,
+   "radius": 0.14
+  },
+  {
+   "name": "tulip_red",
+   "x": 0.429,
+   "z": -0.397,
+   "rotY": 2.905,
+   "scale": 0.917,
+   "radius": 0.14
+  },
+  {
+   "name": "marigold",
+   "x": -0.92,
+   "z": 0.319,
+   "rotY": 2.653,
+   "scale": 1.031,
+   "radius": 0.13
+  },
+  {
+   "name": "hosta",
+   "x": 0.033,
+   "z": 0.319,
+   "rotY": 0.984,
+   "scale": 1.035,
+   "radius": 0.19
+  },
+  {
+   "name": "tulip_yellow",
+   "x": -0.449,
+   "z": 0.407,
+   "rotY": 3.123,
+   "scale": 1.02,
+   "radius": 0.14
+  },
+  {
+   "name": "iberis",
+   "x": 0.221,
+   "z": 0.182,
+   "rotY": 1.244,
+   "scale": 0.951,
+   "radius": 0.09
+  },
+  {
+   "name": "iberis",
+   "x": 0.012,
+   "z": -0.433,
+   "rotY": 0.471,
+   "scale": 1.041,
+   "radius": 0.09
+  },
+  {
+   "name": "iberis",
+   "x": 0.532,
+   "z": 0.344,
+   "rotY": 4.56,
+   "scale": 1.007,
+   "radius": 0.09
+  },
+  {
+   "name": "iberis",
+   "x": -0.243,
+   "z": 0.405,
+   "rotY": 5.46,
+   "scale": 0.931,
+   "radius": 0.09
+  },
+  {
+   "name": "iberis",
+   "x": -0.609,
+   "z": -0.438,
+   "rotY": 4.843,
+   "scale": 1.019,
+   "radius": 0.09
+  },
+  {
+   "name": "iberis",
+   "x": 0.906,
+   "z": 0.18,
+   "rotY": 4.534,
+   "scale": 1.081,
+   "radius": 0.09
+  },
+  {
+   "name": "iberis",
+   "x": -0.945,
+   "z": -0.24,
+   "rotY": 0.295,
+   "scale": 1.03,
+   "radius": 0.09
+  },
+  {
+   "name": "iberis",
+   "x": -0.774,
+   "z": 0.434,
+   "rotY": 5.795,
+   "scale": 1.059,
+   "radius": 0.09
+  },
+  {
+   "name": "iberis",
+   "x": 0.555,
+   "z": 0.202,
+   "rotY": 3.831,
+   "scale": 1.003,
+   "radius": 0.09
+  },
+  {
+   "name": "iberis",
+   "x": 0.64,
+   "z": 0.074,
+   "rotY": 5.266,
+   "scale": 1.101,
+   "radius": 0.09
+  },
+  {
+   "name": "iberis",
+   "x": -0.627,
+   "z": -0.198,
+   "rotY": 5.327,
+   "scale": 1.02,
+   "radius": 0.09
+  }
+ ]
+}

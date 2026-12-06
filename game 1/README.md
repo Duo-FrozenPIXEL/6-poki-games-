@@ -19,7 +19,8 @@ Der fertige Build liegt bereits in `dist/`. Das Upload-Paket ist `deploy/lawnmow
 | `src/` | Spielcode (TypeScript) |
 | `public/` | Modelle (`.glb`), Texturen, Audio |
 | `dist/` | Fertiger Build |
+| `assets-src/` | Roh-Modelle und Blender-Quellen, aus denen `tools/optimize_assets.py` die Modelle in `public/models/` erzeugt |
 | `tools/`, `design/` | Hilfsskripte und Designnotizen |
 | `DESIGN.md`, `UI_ASSETS.md` | Design- und UI-Dokumentation |
 
-Nicht im Repo: die großen Rohquellen (`assets-src/`, `_rohassets/`, jeweils über 100 MB) und `node_modules/`.
+Nicht im Repo: `_rohassets/` (ungenutzte Originaldownloads) und `node_modules/`.
