@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { assetUrl } from '../core/assetUrl';
 
 /**
  * Registry für die GLTF-Modelle aus public/models (aufbereitet mit tools/optimize_assets.py).
@@ -46,7 +47,7 @@ export async function preloadModels(onProgress?: (done: number, total: number) =
   await Promise.all(
     ids.map(async (id) => {
       try {
-        const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}models/${MODEL_FILES[id]}`);
+        const gltf = await loader.loadAsync(assetUrl(`models/${MODEL_FILES[id]}`));
         gltf.scene.updateMatrixWorld(true);
         gltf.scene.traverse((o) => {
           const m = o as THREE.Mesh;

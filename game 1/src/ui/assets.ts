@@ -1,11 +1,12 @@
 import type { UpgradeId } from '../mowers/MowerDefinitions';
+import { assetUrl } from '../core/assetUrl';
 
 /**
  * Pfade der UI-Grafiken (liegen in public/ui, siehe UI_ASSETS.md).
  * Über BASE_URL aufgelöst, damit der Build auch in Unterordnern läuft (vite base './').
  */
 export function uiAsset(path: string): string {
-  return `${import.meta.env.BASE_URL}ui/${path}`;
+  return assetUrl(`ui/${path}`);
 }
 
 export const LOGO_FOX = uiAsset('logo-fox.png');
