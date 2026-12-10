@@ -1,0 +1,7 @@
+{
+  "gamedistribution": {
+    "glowkeeper": "GD_GAME_ID_GLOWKEEPER",
+    "sky-cafe": "GD_GAME_ID_SKY_CAFE",
+    "pogo-post": "GD_GAME_ID_POGO_POST"
+  }
+}
