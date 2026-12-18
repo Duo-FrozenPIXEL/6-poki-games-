@@ -224,6 +224,15 @@ h2{color:#f0cf86!important;letter-spacing:1px;text-transform:uppercase;text-shad
 .cbox{box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 0 1px #000,0 0 0 2px var(--cc)!important}
 .wheel{border-radius:8px!important;box-shadow:inset 0 0 0 2px #000,0 0 0 2px #6b5530!important}
 .badge{box-shadow:0 0 0 2px #000}
+.vols{display:grid;gap:8px;margin:8px 0 4px;text-align:left}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) 120px 38px 34px;gap:8px;align-items:center;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.3);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+.vrow b{font-size:14px;color:#f0cf86}.vrow.all{background:rgba(224,162,74,.14)}
+.vrow input{width:100%;accent-color:#e0a24a;cursor:pointer}
+.vrow span{font-size:13px;font-weight:900;text-align:right;color:#ead8b0;font-variant-numeric:tabular-nums}
+.vrow button{height:30px;border-radius:6px;border:1px solid #000;background:linear-gradient(180deg,#77708a,#2e2a38);color:#ead8b0;cursor:pointer;font-size:12px}
+@media(max-width:420px){.vrow{grid-template-columns:minmax(0,1fr) 90px 34px 30px}.vrow b{font-size:12px}}
+#sndBtn{color:#ead8b0}
+@media(max-width:420px){.brow .btn{font-size:12px!important;letter-spacing:0!important}}
 </style>
 <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 </head>
@@ -240,7 +249,7 @@ h2{color:#f0cf86!important;letter-spacing:1px;text-transform:uppercase;text-shad
 
 <div class="ov" id="menu">
   <div class="card">
-    <div class="topbar"><button class="pill rank" id="rankN">Spark</button><span class="pill"><span class="coin"></span><span class="gold" id="coinMenu">0</span></span></div>
+    <div class="topbar"><button class="pill rank" id="rankN">Spark</button><button class="pill" id="sndBtn" aria-label="Sound settings">⚙ Sound</button><span class="pill"><span class="coin"></span><span class="gold" id="coinMenu">0</span></span></div>
     <h1>Glowkeeper</h1>
     <canvas id="pv" width="300" height="300"></canvas>
     <p class="outfit" id="outfitN">Paper Lantern</p>
@@ -288,11 +297,20 @@ h2{color:#f0cf86!important;letter-spacing:1px;text-transform:uppercase;text-shad
   </div>
 </div>
 
+<div class="ov hide" id="sndOv" style="z-index:16">
+  <div class="card">
+    <h2>Sound settings</h2>
+    <p class="small" style="margin-top:0">Set the volume for each event. ▶ plays a sample.</p>
+    <div class="vols" id="vols"></div>
+    <button class="btn" id="sndClose">Done</button>
+  </div>
+</div>
 <div class="ov hide" id="paused">
   <div class="card">
     <h2>Pause</h2>
     <button class="btn" id="resume">Next</button>
     <button class="btn alt" id="mute">Sound: on</button>
+    <button class="btn alt" id="sndOpen">Volume settings</button>
     <button class="btn alt" id="quit">End run</button>
   </div>
 </div>
@@ -445,7 +463,7 @@ const Poki = (() => {
 
 /* ---------- save ---------- */
 const SAVE_KEY = 'glowkeeper_v3';
-let save = { coins: 0, shop: {}, chestAt: 0, muted: false, best: 0, bestT: 0, wins: 0, owned: ['base'], eq: 'base', inv: { normal: 0, mythic: 0 }, total: 0, master: 0, pass: { xp: 0, lvl: 0, claimed: 0 }, daily: { last: '', streak: 0 }, area: 0, areaWon: [], chal: { day: '', done: 0 } };
+let save = { coins: 0, shop: {}, chestAt: 0, muted: false, vol: {}, best: 0, bestT: 0, wins: 0, owned: ['base'], eq: 'base', inv: { normal: 0, mythic: 0 }, total: 0, master: 0, pass: { xp: 0, lvl: 0, claimed: 0 }, daily: { last: '', streak: 0 }, area: 0, areaWon: [], chal: { day: '', done: 0 } };
 try {
   const old = JSON.parse(Store.getItem('glowkeeper_v2') || 'null');
   if (old) { save.coins = old.coins || 0; save.shop = old.shop || {}; save.best = old.best || 0; }
@@ -463,13 +481,15 @@ let ac = null, master = null;
 const setMute = m => { if (master) master.gain.value = m ? 0 : 0.35; };
 const audioOn = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); setMute(save.muted); };
 let lastBlip = 0;
-const blip = (f, d = 0.08, type = 'sine', v = 0.3, slide = 0, force) => {
-  if (!ac || save.muted) return; const t = ac.currentTime; if (!force && t - lastBlip < 0.015) return; lastBlip = t;
+const SND = [['all', 'Master'], ['attack', 'Shots and lightning'], ['reload', 'Reload'], ['pickup', 'Collecting wax'], ['hurt', 'Hits and defeat'], ['power', 'Superpowers'], ['boss', 'Bosses and elites'], ['level', 'Level-up and rewards'], ['chest', 'Chests and prize wheel'], ['tally', 'Coins and results'], ['ui', 'Menu and buttons']];
+const vol = c => ((save.vol && save.vol[c] != null) ? save.vol[c] : 100) / 100;
+const blip = (f, d = 0.08, type = 'sine', v = 0.3, slide = 0, force, cat = 'ui') => {
+  v *= vol(cat) * vol('all'); if (!ac || save.muted || v < .002) return; const t = ac.currentTime; if (!force && t - lastBlip < 0.015) return; lastBlip = t;
   const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
   if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); g.connect(master); o.start(t); o.stop(t + d);
 };
-const arp = (fs, gap = 80, type = 'triangle', v = .26) => fs.forEach((f, i) => setTimeout(() => blip(f, .2, type, v, 0, true), i * gap));
+const arp = (fs, gap = 80, type = 'triangle', v = .26, cat = 'ui') => fs.forEach((f, i) => setTimeout(() => blip(f, .2, type, v, 0, true, cat), i * gap));
 
 /* ---------- canvas ---------- */
 const cv = document.getElementById('c'), cx = cv.getContext('2d');
@@ -578,6 +598,18 @@ function enSpr(col, eye, white) {
 }
 let vigC = null, vigK = '';
 
+function shadowSpr(A, v) {
+  const key = 's' + A.n + v; let sp = SPR.get(key); if (sp) return sp;
+  const src = decoSpr(A, v), [c, q] = mkC(src.width, src.height); q.filter = 'blur(3px)'; q.drawImage(src, 0, 0); q.filter = 'none'; q.globalCompositeOperation = 'source-in'; q.fillStyle = '#02030a'; q.fillRect(0, 0, c.width, c.height);
+  SPR.set(key, c); return c;
+}
+function raySpr(col) {
+  const key = 'r' + col; let sp = SPR.get(key); if (sp) return sp;
+  const N = 256, [c, q] = mkC(N, N), m = N / 2;
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + Math.sin(i * 7) * .2, w = .06 + (i % 3) * .03, g = q.createRadialGradient(m, m, 10, m, m, m); g.addColorStop(0, `rgba(${col},.9)`); g.addColorStop(.5, `rgba(${col},.25)`); g.addColorStop(1, `rgba(${col},0)`);
+    q.fillStyle = g; q.beginPath(); q.moveTo(m, m); q.arc(m, m, m, a - w, a + w); q.closePath(); q.fill(); }
+  SPR.set(key, c); return c;
+}
 function canopySpr(A) {
   const key = 'c' + A.n; let sp = SPR.get(key); if (sp) return sp;
   const S2 = 256, [c, q] = mkC(S2, S2), R = srand(A.n.length * 31 + 5), m = S2 / 2;
@@ -816,7 +848,7 @@ function renderPass() {
   $('plist').innerHTML = Array.from({ length: PASS_MAX }, (_, i) => { const l = i + 1, r = passReward(l), done = l <= P.claimed, ready = l <= P.lvl && !done; return `<div class="pr ${done ? 'done' : ready ? 'cur' : 'lockp'}" id="pl${l}"><span class="lv">${l}</span><span class="rw">${rewardText(r)}</span><span class="s">${done ? 'Claimed' : ready ? 'Ready' : ''}</span></div>`; }).join('');
   const cur = $('pl' + Math.max(1, Math.min(PASS_MAX, P.claimed + 1))); if (cur) $('plist').scrollTop = cur.offsetTop - 60;
 }
-$('passClaim').onclick = () => { const P = save.pass; if (P.lvl <= P.claimed) return; for (let l = P.claimed + 1; l <= P.lvl; l++) claimPassLevel(l); P.claimed = P.lvl; persist(); arp([660, 880, 1100, 1320]); toast('Rewards claimed!'); renderPass(); };
+$('passClaim').onclick = () => { const P = save.pass; if (P.lvl <= P.claimed) return; for (let l = P.claimed + 1; l <= P.lvl; l++) claimPassLevel(l); P.claimed = P.lvl; persist(); arp([660, 880, 1100, 1320], 80, 'triangle', .26, 'ui'); toast('Rewards claimed!'); renderPass(); };
 function renderRanks() {
   const i = rankIdx(), tot = save.total || 0, nx = RANKS[i + 1];
   $('rankInfo').textContent = nx ? `Rank ${RANKS[i].n} · ${tot} / ${nx.k} total shadows to ${nx.n}` : `Rank Sun reached · ${tot} total shadows`;
@@ -841,7 +873,7 @@ function checkDaily() {
 $('dailyClaim').onclick = () => {
   const r = DAILY[dailyIdx], mul = rankIdx() >= 3 ? 2 : 1;
   if (r.coins) save.coins += r.coins * mul; else if (r.normal) save.inv.normal += r.normal * mul; else save.inv.mythic += mul;
-  save.daily = { last: dayKey(new Date()), streak: save.daily.pending || 1 }; persist(); audioOn(); arp([660, 880, 1320]);
+  save.daily = { last: dayKey(new Date()), streak: save.daily.pending || 1 }; persist(); audioOn(); arp([660, 880, 1320], 80, 'triangle', .26, 'ui');
   show('dailyOv', false); toast('Day ' + save.daily.streak + ': ' + dailyText(r) + (mul > 1 ? ' ×2' : '')); renderMenu();
 };
 
@@ -859,7 +891,7 @@ function newRun(chal) {
     p: { x: 0, y: 0, hp: hpMax, hpMax, spd: 150 * (1 + sl('spd') * 0.05), fx: 1, fy: 0, hurt: 0 },
     up: { spark: 2, rate: 0, pow: 0, pierce: 0, ammo: 0, aura: sl('aura'), flash: 0, prism: 0, speed: 0, wax: 0, magnet: 0, wide: 0, greed: 0 },
     ammo: 3 + sl('ammo'), recoil: 0,
-    en: [], sp: [], shots: [], gems: [], chests: [], fx: [], rings: [], stars: [], bolts: [], pops: [], dn: [], muz: 0, muzA: 0, hs: 0,
+    en: [], sp: [], shots: [], gems: [], chests: [], fx: [], rings: [], stars: [], bolts: [], pops: [], dn: [], souls: [], muz: 0, muzA: 0, hs: 0,
     spawnT: 0, flashT: 3, auraT: 0, flashFx: 0, shake: 0, trailT: 0,
     pcd: [0, 0, 0], shield: 0, rain: 0, rainT: 0, mythicEarned: 0,
     area: chal ? 0 : save.area, chal: chal || null, chalDone: false, evo: {}, trail: [], trailHit: 0, trailT2: 0
@@ -902,12 +934,12 @@ function pickType() {
 function spawnKnight() {
   G.knightSpawned = true; G.lastKnight = G.t;
   const k = { type: 'knight', x: G.p.x + 380, y: G.p.y, r: 38, hp: 4500, max: 4500, spd: 52, dmg: 30, xp: 40, col: '#16122e', eye: '#ff3355', hit: 0, wob: 0, kx: 0, ky: 0, tm: 3, dash: 0, wind: 0 };
-  G.en.push(k); G.boss = k; $('bossN').textContent = 'Shadow Knight'; $('boss').style.display = 'flex'; toast('The Shadow Knight is coming!'); blip(130, .8, 'sawtooth', .35, -50, true);
+  G.en.push(k); G.boss = k; $('bossN').textContent = 'Shadow Knight'; $('boss').style.display = 'flex'; toast('The Shadow Knight is coming!'); blip(130, .8, 'sawtooth', .35, -50, true, 'boss');
 }
 function spawnBoss() {
   G.bossSpawned = true; const A = AR(), hp = { moth: 14000, queen: 20000, king: 26000 }[A.boss];
   G.boss = { type: 'boss', kind: A.boss, x: G.p.x, y: G.p.y - 420, r: 56, hp, max: hp, spd: 70, dmg: 35, xp: 0, col: { moth: '#141029', queen: '#1c3d63', king: '#1e1028' }[A.boss], eye: { moth: '#ffe08a', queen: '#bff3ff', king: '#ff4d6d' }[A.boss], hit: 0, wob: 0, ph: 0, kx: 0, ky: 0, tm: 4, sp: 0 };
-  G.en.push(G.boss); $('bossN').textContent = A.bossN; $('boss').style.display = 'flex'; toast((A.boss === 'moth' ? 'The ' : A.boss === 'queen' ? 'The ' : 'The ') + A.bossN + ' appears!'); blip(110, .9, 'sawtooth', .35, -60, true);
+  G.en.push(G.boss); $('bossN').textContent = A.bossN; $('boss').style.display = 'flex'; toast((A.boss === 'moth' ? 'The ' : A.boss === 'queen' ? 'The ' : 'The ') + A.bossN + ' appears!'); blip(110, .9, 'sawtooth', .35, -60, true, 'boss');
 }
 function enemyShot(x, y, a, sp = 180, c) { G.shots.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 4, c }); }
 
@@ -919,7 +951,7 @@ function nearestEnemy(range) {
 }
 function shoot(angle) {
   if (state !== 'play') return;
-  if (G.ammo < 1) { blip(150, .06, 'square', .1); G.noAmmo = .3; return; }
+  if (G.ammo < 1) { blip(150, .06, 'square', .1, 0, false, 'attack'); G.noAmmo = .3; return; }
   G.ammo -= 1; G.fired = (G.fired || 0) + 1;
   if (angle == null) { const t = nearestEnemy(lightR() * 1.3); angle = t ? Math.atan2(t.y - G.p.y, t.x - G.p.x) : Math.atan2(G.p.fy, G.p.fx); }
   const n = G.up.spark, spread = 0.11;
@@ -928,7 +960,7 @@ function shoot(angle) {
     G.sp.push({ x: G.p.x + Math.cos(a) * 14, y: G.p.y - 6 + Math.sin(a) * 14, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, life: .75, dmg: 15 * dmgMul(), split: G.up.prism, pierce: G.evo.rainbow ? 99 : G.up.pierce, hitSet: null });
   }
   G.recoil = .12; G.shake = Math.max(G.shake, .06); G.muz = .09; G.muzA = angle;
-  blip(700 + n * 40, .09, 'triangle', .18, 500, true);
+  blip(700 + n * 40, .09, 'triangle', .18, 500, true, 'attack');
 }
 
 /* ---------- super powers ---------- */
@@ -937,7 +969,7 @@ function usePower(i) {
   const P = POW[i], c = powCost(i);
   if (G.lvl < P.lvl) { toast('From level ' + P.lvl); return; }
   if (G.pcd[i] > 0) return;
-  if (G.wax < c) { toast('Not enough wax (' + c + ')'); blip(150, .1, 'square', .1); return; }
+  if (G.wax < c) { toast('Not enough wax (' + c + ')'); blip(150, .1, 'square', .1, 0, false, 'power'); return; }
   G.wax -= c; G.pcd[i] = P.cd; popWax();
   const p = G.p, m = dmgMul() * powMul();
   if (i === 0) {
@@ -945,11 +977,11 @@ function usePower(i) {
     G.rings.push({ x: p.x, y: p.y, r: 10, max: R, life: .5 }); G.flashFx = .3; G.shake = .35;
     for (const e of G.en) { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < R) { hurt(e, (e.type === 'boss' || e.type === 'knight' ? 400 : 300) * m); if (e.type !== 'boss' && e.type !== 'knight') { e.kx = dx / d * 600; e.ky = dy / d * 600; } } }
     G.shots.length = 0;
-    blip(90, .6, 'sawtooth', .4, 500, true); toast('Sun Burst!');
+    blip(90, .6, 'sawtooth', .4, 500, true, 'power'); toast('Sun Burst!');
   } else if (i === 1) {
-    G.shield = 6; G.p.hp = Math.min(G.p.hpMax, G.p.hp + G.p.hpMax * .3); blip(440, .5, 'sine', .35, 440, true); toast('Light Shield!');
+    G.shield = 6; G.p.hp = Math.min(G.p.hpMax, G.p.hp + G.p.hpMax * .3); blip(440, .5, 'sine', .35, 440, true, 'power'); toast('Light Shield!');
   } else {
-    G.rain = 8; G.rainT = 0; blip(1200, .5, 'triangle', .3, -800, true); toast('Star Shower!');
+    G.rain = 8; G.rainT = 0; blip(1200, .5, 'triangle', .3, -800, true, 'power'); toast('Star Shower!');
   }
 }
 
@@ -966,7 +998,7 @@ function update(dt) {
   // cosmetic trail
   const cos = curCos();
   if (cos.trail && ml > .1) { G.trailT -= dt; if (G.trailT <= 0) { G.trailT = .04; G.fx.push({ x: p.x + rnd(-5, 5), y: p.y + 6, vx: -mx * 30 + rnd(-10, 10), vy: -my * 30 + rnd(-10, 10), life: .5, c: cos.trail === 'rainbow' ? `hsl(${((G.t * 10) | 0) % 12 * 30},90%,65%)` : cos.trail }); } }
-  const ma = maxAmmo(); if (G.ammo < ma) { const before = Math.floor(G.ammo); G.ammo = Math.min(ma, G.ammo + dt / reloadTime()); if (Math.floor(G.ammo) > before) blip(1500, .03, 'sine', .06); }
+  const ma = maxAmmo(); if (G.ammo < ma) { const before = Math.floor(G.ammo); G.ammo = Math.min(ma, G.ammo + dt / reloadTime()); if (Math.floor(G.ammo) > before) blip(1500, .03, 'sine', .06, 0, false, 'reload'); }
   for (let i = 0; i < 3; i++) G.pcd[i] = Math.max(0, G.pcd[i] - dt);
   G.shield = Math.max(0, G.shield - dt);
 
@@ -1011,7 +1043,7 @@ function update(dt) {
   // enemy shots
   for (const s of G.shots) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
-    if ((s.x - p.x) ** 2 + (s.y - p.y) ** 2 < 17 ** 2) { s.life = 0; if (G.shield <= 0) { p.hp -= 10; p.hurt = .25; if (s.c === '#8fe9ff') p.slow = 1.2; blip(160, .1, 'sawtooth', .15, -60); } }
+    if ((s.x - p.x) ** 2 + (s.y - p.y) ** 2 < 17 ** 2) { s.life = 0; if (G.shield <= 0) { p.hp -= 10; p.hurt = .25; if (s.c === '#8fe9ff') p.slow = 1.2; blip(160, .1, 'sawtooth', .15, -60, false, 'hurt'); } }
     if (G.shield > 0 && (s.x - p.x) ** 2 + (s.y - p.y) ** 2 < auraR() ** 2) s.life = 0;
   }
   G.shots = G.shots.filter(s => s.life > 0);
@@ -1042,7 +1074,7 @@ function update(dt) {
       G.stars.push({ x: t ? t.x : p.x + rnd(-250, 250), y: t ? t.y : p.y + rnd(-250, 250), t: .25 });
     }
   }
-  for (const s of G.stars) { s.t -= dt; if (s.t <= 0 && !s.hit) { s.hit = true; G.rings.push({ x: s.x, y: s.y, r: 5, max: 60, life: .25 }); blip(900, .08, 'triangle', .12, -500); for (const e of G.en) if (Math.hypot(e.x - s.x, e.y - s.y) < 60 + e.r) hurt(e, 160 * dmgMul() * powMul()); } }
+  for (const s of G.stars) { s.t -= dt; if (s.t <= 0 && !s.hit) { s.hit = true; G.rings.push({ x: s.x, y: s.y, r: 5, max: 60, life: .25 }); blip(900, .08, 'triangle', .12, -500, false, 'attack'); for (const e of G.en) if (Math.hypot(e.x - s.x, e.y - s.y) < 60 + e.r) hurt(e, 160 * dmgMul() * powMul()); } }
   G.stars = G.stars.filter(s => s.t > -0.05);
   for (const r of G.rings) { r.life -= dt; r.r += (r.max - r.r) * Math.min(1, dt * 14); }
   G.rings = G.rings.filter(r => r.life > 0);
@@ -1060,15 +1092,15 @@ function update(dt) {
       // Frostkönigin: spinning streams of ice, summons frost shadows
       e.ph += dt; const a = Math.atan2(dy, dx) + Math.sin(e.ph) * 1.2; if (d > 200) { e.x += Math.cos(a) * e.spd * dt; e.y += Math.sin(a) * e.spd * dt; }
       if (e.sp > 0) { e.sp -= dt; e.st = (e.st || 0) - dt; if (e.st <= 0) { e.st = .1; const arms = e.hp < e.max / 2 ? 4 : 3; for (let k = 0; k < arms; k++) enemyShot(e.x, e.y, e.ph * 2.2 + k * 6.283 / arms, 170, '#8fe9ff'); } }
-      if (e.tm <= 0) { e.tm = e.hp < e.max / 2 ? 3 : 4.2; e.sp = 1.8; blip(1500, .4, 'sine', .15, -900, true); for (let k = 0; k < 4; k++) G.en.push(mkEnemy('frost', e.x + rnd(-60, 60), e.y + rnd(-60, 60))); }
+      if (e.tm <= 0) { e.tm = e.hp < e.max / 2 ? 3 : 4.2; e.sp = 1.8; blip(1500, .4, 'sine', .15, -900, true, 'boss'); for (let k = 0; k < 4; k++) G.en.push(mkEnemy('frost', e.x + rnd(-60, 60), e.y + rnd(-60, 60))); }
     } else if (e.type === 'boss' && e.kind === 'king') {
       // Schattenkönig: teleports next to you, then fires rings
       e.ph += dt; e.x += ux * e.spd * .6 * dt; e.y += uy * e.spd * .6 * dt; e.blink = Math.max(0, (e.blink || 0) - dt);
-      if (e.tm <= 0) { e.tm = e.hp < e.max / 2 ? 3.2 : 4.5; const a = Math.random() * 6.283; e.x = p.x + Math.cos(a) * 280; e.y = p.y + Math.sin(a) * 280; e.blink = .4; e.rq = e.hp < e.max / 2 ? [.45, .95] : [.45]; blip(90, .5, 'sawtooth', .2, 200, true); }
+      if (e.tm <= 0) { e.tm = e.hp < e.max / 2 ? 3.2 : 4.5; const a = Math.random() * 6.283; e.x = p.x + Math.cos(a) * 280; e.y = p.y + Math.sin(a) * 280; e.blink = .4; e.rq = e.hp < e.max / 2 ? [.45, .95] : [.45]; blip(90, .5, 'sawtooth', .2, 200, true, 'boss'); }
       if (e.rq && e.rq.length) { e.rq = e.rq.map(v => v - dt); if (e.rq[0] <= 0) { e.rq.shift(); const off = Math.random() * 6; for (let i = 0; i < 20; i++) enemyShot(e.x, e.y, off + i / 20 * 6.283, 160, '#ff5f8f'); } }
     } else if (e.type === 'boss') {
       e.ph += dt; const a = Math.atan2(dy, dx) + Math.sin(e.ph * 1.3) * 0.9; e.x += Math.cos(a) * e.spd * dt; e.y += Math.sin(a) * e.spd * dt;
-      if (e.tm <= 0) { e.tm = e.hp < e.max / 2 ? 2.6 : 3.8; const off = Math.random() * 6; for (let i = 0; i < 16; i++) enemyShot(e.x, e.y, off + i / 16 * 6.283, 150); blip(200, .3, 'square', .15, -100, true); }
+      if (e.tm <= 0) { e.tm = e.hp < e.max / 2 ? 2.6 : 3.8; const off = Math.random() * 6; for (let i = 0; i < 16; i++) enemyShot(e.x, e.y, off + i / 16 * 6.283, 150); blip(200, .3, 'square', .15, -100, true, 'boss'); }
     } else if (e.type === 'phantom') {
       // phantom: blinks next to you every few seconds
       e.x += ux * e.spd * dt; e.y += uy * e.spd * dt; e.blink = Math.max(0, (e.blink || 0) - dt);
@@ -1079,7 +1111,7 @@ function update(dt) {
     } else if (e.type === 'knight') {
       if (e.wind > 0) { e.wind -= dt; if (e.wind <= 0) { e.dash = .55; e.dx = ux; e.dy = uy; } }
       else if (e.dash > 0) { e.dash -= dt; e.x += e.dx * 520 * dt; e.y += e.dy * 520 * dt; }
-      else { e.x += ux * e.spd * dt; e.y += uy * e.spd * dt; if (e.tm <= 0 && d < 420) { e.tm = 3.2; e.wind = .7; blip(300, .5, 'sawtooth', .15, -200, true); } }
+      else { e.x += ux * e.spd * dt; e.y += uy * e.spd * dt; if (e.tm <= 0 && d < 420) { e.tm = 3.2; e.wind = .7; blip(300, .5, 'sawtooth', .15, -200, true, 'boss'); } }
     } else if (e.type === 'spitter') {
       const want = d > 250 ? 1 : d < 180 ? -1 : 0;
       e.x += (ux * want - uy * .6) * e.spd * dt; e.y += (uy * want + ux * .6) * e.spd * dt;
@@ -1095,14 +1127,14 @@ function update(dt) {
       const b = grid.get((gx + ix) + ',' + (gy + iy)); if (!b) continue;
       for (const o of b) { if (o === e) continue; const ox = e.x - o.x, oy = e.y - o.y, rr = e.r + o.r, dd = ox * ox + oy * oy; if (dd < rr * rr && dd > 0.01) { const l = Math.sqrt(dd), push = (rr - l) * 0.25; e.x += ox / l * push; e.y += oy / l * push; } }
     }
-    if (d < e.r + 12 && G.shield <= 0) { if (e.type === 'frost') p.slow = 1.2; p.hp -= e.dmg * dt * (e.dash > 0 ? 2 : 1); if (p.hurt <= 0) { p.hurt = .25; blip(140, .1, 'sawtooth', .15, -40); } }
+    if (d < e.r + 12 && G.shield <= 0) { if (e.type === 'frost') p.slow = 1.2; p.hp -= e.dmg * dt * (e.dash > 0 ? 2 : 1); if (p.hurt <= 0) { p.hurt = .25; blip(140, .1, 'sawtooth', .15, -40, false, 'hurt'); } }
     if (d > 1600 && e.type !== 'boss' && e.type !== 'knight') { e.hp = 0; e.silent = true; }
   }
   const born = [];
   for (const e of G.en) if (e.hp <= 0 && !e.dead) {
     e.dead = true; if (e.silent) continue; G.kills++;
     for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28, v = rnd(60, 220); G.fx.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(.35, .65), c: i % 3 ? e.eye : '#ffffff', z: rnd(3, 6) }); }
-    G.pops.push({ x: e.x, y: e.y, r: e.r, life: .3, l0: .3, c: e.eye });
+    G.pops.push({ x: e.x, y: e.y, r: e.r, life: .3, l0: .3, c: e.eye }); if (G.souls.length < 40) G.souls.push({ x: e.x, y: e.y - 4, life: 1.1, l0: 1.1, c: e.eye, ph: Math.random() * 6 });
     if (e.type === 'elite' || e.type === 'knight') { G.hs = .09; G.shake = Math.max(G.shake, .35); }
     if (e.type === 'boss') { win(); continue; }
     G.gems.push({ x: e.x, y: e.y, v: e.xp, big: e.xp >= 6 });
@@ -1116,18 +1148,19 @@ function update(dt) {
   for (const g of G.gems) {
     const dx = p.x - g.x, dy = p.y - g.y, d = Math.hypot(dx, dy) || 1;
     if (d < mr || g.pull) { g.pull = true; const s = Math.max(260, 600 - d); g.x += dx / d * s * dt; g.y += dy / d * s * dt; }
-    if (d < 14) { g.got = true; G.xp += g.v; addWax(g.v); popWax(); blip(1200 + Math.random() * 300, .04, 'sine', .1); }
+    if (d < 14) { g.got = true; G.xp += g.v; addWax(g.v); popWax(); blip(1200 + Math.random() * 300, .04, 'sine', .1, 0, false, 'pickup'); }
   }
   G.gems = G.gems.filter(g => !g.got);
   if (G.gems.length > 400) G.gems.splice(0, G.gems.length - 400);
   for (const f of G.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 1 - dt * 3; f.vy *= 1 - dt * 3; f.life -= dt; }
   G.fx = G.fx.filter(f => f.life > 0);
   for (const q of G.pops) q.life -= dt; G.pops = G.pops.filter(q => q.life > 0);
+  for (const q of G.souls) q.life -= dt; G.souls = G.souls.filter(q => q.life > 0);
   for (const d of G.dn) { d.life -= dt; d.y -= 38 * dt; } G.dn = G.dn.filter(d => d.life > 0);
   G.muz = Math.max(0, G.muz - dt);
   for (const c of G.chests) { c.t += dt; if (!c.got && Math.hypot(p.x - c.x, p.y - c.y) < 28) { c.got = true; G.chests = G.chests.filter(x => !x.got); runChest(c.kind); return; } }
 
-  if (G.xp >= G.need) { G.xp -= G.need; G.lvl++; G.need = Math.floor(5 + G.lvl * 2 + G.lvl * G.lvl * 0.12); if (POW.some(q => q.lvl === G.lvl)) toast('New superpower unlocked!'); if (G.lvl === 50 && !G.passBonus) { G.passBonus = 5; toast('Level 50! +5 Collector Pass tiers'); arp([660, 880, 1100, 1320, 1760]); } openLevelUp(); return; }
+  if (G.xp >= G.need) { G.xp -= G.need; G.lvl++; G.need = Math.floor(5 + G.lvl * 2 + G.lvl * G.lvl * 0.12); if (POW.some(q => q.lvl === G.lvl)) toast('New superpower unlocked!'); if (G.lvl === 50 && !G.passBonus) { G.passBonus = 5; toast('Level 50! +5 Collector Pass tiers'); arp([660, 880, 1100, 1320, 1760], 80, 'triangle', .26, 'level'); } openLevelUp(); return; }
   if (p.hp <= 0) { p.hp = 0; die(); }
 }
 function hurt(e, d) { e.hp -= d; e.hit = .08; }
@@ -1137,7 +1170,7 @@ function strike(x, y, dmg, R) {
   for (let i = 1; i <= 7; i++) { px = x + (px - x) * .5 + rnd(-16, 16); py = y - 320 + i * 320 / 7; pts.push([i === 7 ? x : px, py]); }
   G.bolts.push({ pts, life: .25 }); G.rings.push({ x, y, r: 6, max: R, life: .3 });
   for (const e of G.en) if ((e.x - x) ** 2 + (e.y - y) ** 2 < (R + e.r) ** 2) hurt(e, dmg);
-  blip(260, .18, 'square', .14, -200, true);
+  blip(260, .18, 'square', .14, -200, true, 'attack');
 }
 function runChest(kind) {
   state = 'chest'; Poki.stop(); resetSticks();
@@ -1177,6 +1210,9 @@ function draw() {
     cx.globalAlpha = .1;
     for (let ty = fy0; ty < fy0 + Math.ceil(H / SC / fs) + 3; ty++) for (let tx = fx0; tx < fx0 + Math.ceil(W / SC / fs) + 3; tx++) { const hx = hash(tx + 31, ty + 17), fx = tx * fs + hx * fs + Math.sin(t * .2 + hx * 9) * 40, fy = ty * fs + hash(tx + 5, ty + 41) * fs, z = 340 + hx * 260; cx.drawImage(glowSpr(`rgb(${A.glowA})`), fx - z / 2, fy - z / 4, z, z / 2); }
     cx.globalAlpha = 1; }
+  { const LR = G ? lightR() : 260;
+    for (let i = 0; i < trees.length; i += 3) { const gx = trees[i], gy = trees[i + 1] + 6, dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy) || 1, a = .5 * Math.min(1, Math.max(0, 1 - d / (LR * 1.9))); if (a < .02) continue;
+      const L = Math.min(1.5, .45 + d / 260); cx.save(); cx.globalAlpha = a; cx.translate(gx, gy); cx.rotate(Math.atan2(dy, dx) + Math.PI / 2); cx.scale(.85, L * .62); cx.drawImage(shadowSpr(A, trees[i + 2]), -DECO_BX, -DECO_BY, DECO_W, DECO_H); cx.restore(); } }
   for (let i = 0; i < trees.length; i += 3) if (!G || trees[i + 1] + 6 <= p.y) drawT(i, false);
   if (G) {
     for (const g of G.gems) { const s = g.big ? 7 : 4.5, y = g.y + Math.sin(t * 5 + g.x * .1) * 2; cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.ellipse(g.x, g.y + s + 3, s * .7, s * .25, 0, 0, 7); cx.fill(); cx.fillStyle = g.big ? '#ffb347' : '#e8892a'; cx.beginPath(); cx.moveTo(g.x, y - s); cx.lineTo(g.x + s * .75, y); cx.lineTo(g.x, y + s); cx.lineTo(g.x - s * .75, y); cx.fill(); cx.fillStyle = g.big ? '#fff3c4' : '#ffd27a'; cx.beginPath(); cx.moveTo(g.x, y - s); cx.lineTo(g.x, y + s); cx.lineTo(g.x - s * .75, y); cx.fill(); }
@@ -1222,11 +1258,25 @@ function draw() {
       const z = (260 + hash(tx + 3, ty + 7) * 160) * SC; cx.globalAlpha = Math.min(1, (e - .72) * 3.2) * .95;
       cx.save(); cx.translate(sx, sy); cx.rotate(hash(tx + 5, ty + 5) * 6.28 + Math.sin(t * .5 + tx) * .03); cx.drawImage(cp, -z / 2, -z / 2, z, z); cx.restore(); }
     cx.globalAlpha = 1; }
+  { cx.globalCompositeOperation = 'lighter';
+    for (const [f, cs, zr, al, n] of [[1.25, 180, 5, .55, 1], [1.9, 420, 60, .12, 1]]) { const ox = camX * f, oy = camY * f, vw = W / SC, vh = H / SC;
+      for (let ty = Math.floor(oy / cs) - 1; ty < Math.floor((oy + vh) / cs) + 2; ty++) for (let tx = Math.floor(ox / cs) - 1; tx < Math.floor((ox + vw) / cs) + 2; tx++) {
+        const h1 = hash(tx * 7 + f * 10, ty + 3), h2 = hash(tx + 17, ty * 5 + f * 10); if (f > 1.5 && h1 > .45) continue;
+        const wx = tx * cs + h1 * cs + Math.sin(t * .4 + h2 * 9) * 30, wy = ty * cs + h2 * cs - ((t * (8 + h1 * 10)) % cs), sx = (wx - ox) * SC, sy = (wy - oy) * SC, z = zr * (.6 + h2) * SC;
+        cx.globalAlpha = al * (.6 + .4 * Math.sin(t * 1.7 + h1 * 20)); cx.drawImage(glowSpr(h1 < .5 ? `rgb(${A.glowA})` : '#ffcf8a'), sx - z, sy - z, z * 2, z * 2); } }
+    cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; }
   if (!G) cx.drawImage(vignette(), 0, 0, W, H);
   if (G) {
     world();
     cx.globalCompositeOperation = 'lighter';
     cx.globalAlpha = .22; cx.drawImage(glowSpr(`rgb(${cos.glow})`), p.x - 150, p.y - 130, 300, 300); cx.globalAlpha = 1;
+    { const LR = lightR(); for (let i = 0; i < trees.length; i += 3) { const gx = trees[i], gy = trees[i + 1], dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy) || 1; if (d > LR * 1.1) continue; const k = 1 - d / (LR * 1.1), lx = gx - dx / d * 14 - dx * .2 * 70 / 150, ly = gy - 60 - dy * .2 * 60 / 150; cx.globalAlpha = k * .5; cx.drawImage(glowSpr(`rgb(${cos.glow})`), lx - 40, ly - 50, 80, 100); } cx.globalAlpha = 1; }
+    cx.save(); cx.translate(p.x, p.y - 6); cx.rotate(t * .12); cx.globalAlpha = .16 + .04 * Math.sin(t * 2); const rz = 520; cx.drawImage(raySpr(cos.glow), -rz / 2, -rz / 2, rz, rz); cx.rotate(-t * .27); cx.globalAlpha = .1; cx.drawImage(raySpr(cos.glow), -rz * .4, -rz * .4, rz * .8, rz * .8); cx.restore(); cx.globalAlpha = 1;
+    cx.save(); cx.translate(p.x, p.y + 12); cx.scale(1, .55); cx.strokeStyle = `rgba(${cos.glow},.55)`; cx.lineWidth = 2;
+      cx.rotate(t * .6); cx.beginPath(); cx.arc(0, 0, 38, 0, 7); cx.stroke(); cx.beginPath(); cx.arc(0, 0, 29, 0, 7); cx.stroke();
+      for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; cx.save(); cx.rotate(a); cx.beginPath(); cx.moveTo(-3, -31); cx.lineTo(0, -36); cx.lineTo(3, -31); cx.moveTo(0, -36); cx.lineTo(0, -31); cx.stroke(); cx.restore(); }
+      cx.rotate(-t * 1.4); cx.beginPath(); for (let k = 0; k < 3; k++) { const a = k / 3 * 6.283, b = a + 6.283 / 3; cx.moveTo(Math.cos(a) * 26, Math.sin(a) * 26); cx.lineTo(Math.cos(b) * 26, Math.sin(b) * 26); } cx.stroke(); cx.restore();
+    for (const q of G.souls) { const k = q.life / q.l0, x = q.x + Math.sin(q.ph + (1 - k) * 9) * 10 * (1 - k), y = q.y - (1 - k) * 90; cx.globalAlpha = Math.min(1, k * 2) * .9; cx.drawImage(glowSpr(q.c), x - 14, y - 14, 28, 28); cx.globalAlpha *= .6; cx.drawImage(glowSpr('#ffffff'), x - 5, y - 5, 10, 10); cx.globalAlpha = Math.min(1, k * 2) * .35; cx.drawImage(glowSpr(q.c), x - 8, y + 6, 16, 22); } cx.globalAlpha = 1;
     for (const g of G.gems) { const gs = g.big ? 30 : 20; cx.drawImage(glowSpr('#ffc24a'), g.x - gs / 2, g.y - gs / 2, gs, gs); }
     for (const e of G.en) { const gs = e.r * (e.type === 'boss' ? 5 : 3.6); cx.globalAlpha = e.type === 'phantom' ? .5 : .75; cx.drawImage(glowSpr(e.eye), e.x - gs / 2, e.y - gs / 2, gs, gs); }
     for (const q of G.trail) { cx.globalAlpha = Math.min(1, q.life * .8); const gs = 30 + q.life * 16; cx.drawImage(glowSpr(q.life > .9 ? '#ffd27a' : '#ff7a3a'), q.x - gs / 2, q.y - gs / 2, gs, gs); }
@@ -1351,8 +1401,8 @@ function renderArea() {
   $('aName').textContent = (open ? '' : '🔒 ') + A.n; $('aInfo').textContent = open ? (i ? `Stronger shadows · +${Math.round((A.coin - 1) * 100)}% coins · Boss: ${A.bossN}` : `Boss: ${A.bossN}`) + (save.areaWon[i] ? ' · ✓ defeated' : '') : A.lock;
   $('play').disabled = !open; $('play').textContent = open ? 'Play' : '🔒 Locked'; $('aPrev').disabled = i === 0; $('aNext').disabled = i === AREAS.length - 1;
 }
-$('aPrev').onclick = () => { if (save.area > 0) { save.area--; persist(); renderArea(); blip(700, .05, 'triangle', .12, 0, true); } };
-$('aNext').onclick = () => { if (save.area < AREAS.length - 1) { save.area++; persist(); renderArea(); blip(800, .05, 'triangle', .12, 0, true); } };
+$('aPrev').onclick = () => { if (save.area > 0) { save.area--; persist(); renderArea(); blip(700, .05, 'triangle', .12, 0, true, 'ui'); } };
+$('aNext').onclick = () => { if (save.area < AREAS.length - 1) { save.area++; persist(); renderArea(); blip(800, .05, 'triangle', .12, 0, true, 'ui'); } };
 function renderChal() {
   const C = todayChal(), done = save.chal.day === dayKey(new Date()) && save.chal.done;
   $('chalDate').textContent = 'Today: ' + new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -1365,7 +1415,7 @@ $('chalGo').onclick = () => { show('chalOv', false); startRun(todayChal().map(c 
 function chalWon() {
   G.chalDone = true; const first = !(save.chal.day === dayKey(new Date()) && save.chal.done);
   if (first) { save.chal = { day: dayKey(new Date()), done: 1 }; save.coins += 300; save.inv.mythic++; persist(); toast('Challenge complete! +300 coins, mythic chest'); } else toast('Challenge complete!');
-  arp([660, 880, 1100, 1320, 1760]);
+  arp([660, 880, 1100, 1320, 1760], 80, 'triangle', .26, 'level');
 }
 function goMenu() { tutHide(); show('chalbar', false); ['over', 'shop', 'ward', 'chestsOv', 'passOv', 'rankOv', 'chalOv'].forEach(i => show(i, false)); stopTally(); renderMenu(); show('menu', true); state = 'menu'; G = null; }
 
@@ -1380,10 +1430,10 @@ function renderWard() {
 }
 $('cgrid').addEventListener('click', ev => {
   const b = ev.target.closest('.cos'); if (!b) return; const c = cosById(b.dataset.id);
-  if (save.owned.includes(c.id)) { save.eq = c.id; blip(880, .1, 'triangle', .2, 0, true); }
+  if (save.owned.includes(c.id)) { save.eq = c.id; blip(880, .1, 'triangle', .2, 0, true, 'ui'); }
   else if (c.p == null) { toast(c.pass ? 'Collector Pass tier ' + c.pass : c.rank ? 'Reward for rank Sun' : 'Only from chests'); return; }
-  else if (save.coins < c.p) { toast('Not enough coins'); blip(150, .1, 'square', .1, 0, true); return; }
-  else { save.coins -= c.p; save.owned.push(c.id); save.eq = c.id; arp([660, 880, 1320]); toast(c.n + ' bought!'); }
+  else if (save.coins < c.p) { toast('Not enough coins'); blip(150, .1, 'square', .1, 0, true, 'ui'); return; }
+  else { save.coins -= c.p; save.owned.push(c.id); save.eq = c.id; arp([660, 880, 1320], 80, 'triangle', .26, 'ui'); toast(c.n + ' bought!'); }
   persist(); renderWard();
 });
 
@@ -1418,7 +1468,7 @@ function openWheel(kind, onDone) {
     const k = Math.min(1, (now - t0) / dur), x = target * ease(k);
     strip.style.transform = `translateX(${-x}px)`;
     const i = Math.floor((x + box.clientWidth / 2) / itemW);
-    if (i !== lastI) { lastI = i; blip(1700 + Math.random() * 150, .025, 'square', .07, 0, true); }
+    if (i !== lastI) { lastI = i; blip(1700 + Math.random() * 150, .025, 'square', .07, 0, true, 'chest'); }
     if (k < 1) return requestAnimationFrame(step);
     strip.children[winIdx].classList.add('win');
     let txt;
@@ -1426,8 +1476,8 @@ function openWheel(kind, onDone) {
       const c = win.cos, R = RAR[c.r];
       if (save.owned.includes(c.id)) { save.coins += R.dup; txt = `<span style="color:${R.c}">${c.n}</span><small>Already owned: +${R.dup} coins</small>`; }
       else { save.owned.push(c.id); txt = `<span style="color:${R.c}">${R.n}: ${c.n}!</span><small>New in your wardrobe</small>`; }
-      arp([[660, 880], [660, 880, 1100], [660, 880, 1100, 1320], [523, 660, 880, 1100, 1320], [523, 660, 784, 1046, 1318, 1568]][c.r], 90, 'triangle', .3);
-    } else { save.coins += win.coins; txt = `<span style="color:${win.col}">+${win.coins} <span class="coin"></span></span><small>Coins</small>`; arp(win.coins >= 50 ? [880, 1100, 1320, 1760] : [880, 1320]); }
+      arp([[660, 880], [660, 880, 1100], [660, 880, 1100, 1320], [523, 660, 880, 1100, 1320], [523, 660, 784, 1046, 1318, 1568]][c.r], 90, 'triangle', .3, 'chest');
+    } else { save.coins += win.coins; txt = `<span style="color:${win.col}">+${win.coins} <span class="coin"></span></span><small>Coins</small>`; arp(win.coins >= 50 ? [880, 1100, 1320, 1760] : [880, 1320], 80, 'triangle', .26, 'chest'); }
     persist();
     $('wPrize').innerHTML = txt; $('wPrize').classList.add('in'); show('wheelOk', true); wheelBusy = false;
     $('wheelOk').onclick = () => { onDone && onDone(); };
@@ -1470,7 +1520,7 @@ const upPool = () => UPS.filter(u => G.up[u.id] < u.max && !(has('sparks') && (u
 function openLevelUp() {
   const pool = upPool(), evos = EVOS.filter(evoReady);
   if (!pool.length && !evos.length) { toast('All maxed! Reward chest'); runChest('normal'); return; }
-  state = 'levelup'; Poki.stop(); resetSticks(); blip(660, .25, 'triangle', .25, 500, true);
+  state = 'levelup'; Poki.stop(); resetSticks(); blip(660, .25, 'triangle', .25, 500, true, 'level');
   choices = evos.slice(0, 3).map(v => ({ ...v, evo: 1 })); while (choices.length < 3 && pool.length) choices.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
   $('ups').innerHTML = choices.map((u, i) => u.evo ? `<button class="up evo" data-i="${i}"><span class="ico">${u.i}</span><span><span class="evtag">EVOLUTION</span><b>${u.n}</b><small>${u.d} · from ${upName(u.a)} + ${upName(u.b)}</small></span></button>` : `<button class="up" data-i="${i}"><span class="ico">${u.i}</span><span><b>${u.n}</b><small>${u.d}</small>${pips(G.up[u.id] + 1, u.max)}</span></button>`).join('');
   $('reroll').disabled = G.rerolled || upPool().length <= 3;
@@ -1478,7 +1528,7 @@ function openLevelUp() {
 }
 $('ups').addEventListener('click', ev => {
   const b = ev.target.closest('.up'); if (!b) return; const u = choices[+b.dataset.i]; if (!u) return;
-  if (u.evo) { G.evo[u.id] = 1; toast(u.n + '!'); arp([523, 659, 784, 1046, 1318], 70); show('levelup', false); hudCache = ''; state = 'play'; Poki.start(); return; }
+  if (u.evo) { G.evo[u.id] = 1; toast(u.n + '!'); arp([523, 659, 784, 1046, 1318], 70, 'triangle', .26, 'level'); show('levelup', false); hudCache = ''; state = 'play'; Poki.start(); return; }
   G.up[u.id]++; if (u.id === 'wax') { G.p.hpMax += 20; G.p.hp = G.p.hpMax; } if (u.id === 'ammo') G.ammo++; if (u.id === 'flash') G.flashT = Math.min(G.flashT, 1);
   show('levelup', false); hudCache = ''; state = 'play'; Poki.start();
 });
@@ -1486,9 +1536,18 @@ $('reroll').onclick = () => { $('reroll').disabled = true; Poki.rewarded('small'
 function pause() { if (state !== 'play') return; state = 'paused'; Poki.stop(); resetSticks(); $('mute').textContent = 'Sound: ' + (save.muted ? 'aus' : 'an'); show('paused', true); }
 function resume() { show('paused', false); state = 'play'; Poki.start(); }
 $('pause').onclick = pause; $('resume').onclick = resume;
+const SND_TEST = { all: () => arp([660, 880, 1320], 80, 'triangle', .26, 'all'), attack: () => blip(780, .09, 'triangle', .18, 500, true, 'attack'), reload: () => blip(1500, .03, 'sine', .06, 0, true, 'reload'), pickup: () => blip(1300, .04, 'sine', .1, 0, true, 'pickup'), hurt: () => blip(140, .1, 'sawtooth', .15, -40, true, 'hurt'), power: () => blip(440, .5, 'sine', .35, 440, true, 'power'), boss: () => blip(110, .9, 'sawtooth', .35, -60, true, 'boss'), level: () => blip(660, .25, 'triangle', .25, 500, true, 'level'), chest: () => blip(1750, .025, 'square', .07, 0, true, 'chest'), tally: () => blip(1100, .05, 'sine', .14, 200, true, 'tally'), ui: () => blip(880, .1, 'triangle', .2, 0, true, 'ui') };
+function renderVols() {
+  save.vol = save.vol || {};
+  $('vols').innerHTML = SND.map(([k, n]) => `<div class="vrow${k === 'all' ? ' all' : ''}"><b>${n}</b><input type="range" min="0" max="100" step="5" value="${Math.round(vol(k) * 100)}" data-k="${k}" aria-label="${n}"><span id="vv_${k}">${Math.round(vol(k) * 100)}%</span><button data-t="${k}" aria-label="Beispiel ${n}">▶</button></div>`).join('');
+  $('vols').querySelectorAll('input').forEach(el => { el.oninput = () => { save.vol[el.dataset.k] = +el.value; $('vv_' + el.dataset.k).textContent = el.value + '%'; }; el.onchange = () => { persist(); const f = SND_TEST[el.dataset.k]; f && f(); }; });
+  $('vols').querySelectorAll('button').forEach(b => b.onclick = () => { audioOn(); if (save.muted) { toast('Sound is off (pause menu)'); return; } SND_TEST[b.dataset.t](); });
+}
+const openSnd = () => { audioOn(); renderVols(); show('sndOv', true); };
+$('sndBtn').onclick = openSnd; $('sndOpen').onclick = openSnd; $('sndClose').onclick = () => { persist(); show('sndOv', false); };
 $('mute').onclick = () => { save.muted = !save.muted; persist(); setMute(save.muted); $('mute').textContent = 'Sound: ' + (save.muted ? 'aus' : 'an'); };
 $('quit').onclick = () => { show('paused', false); endRun(false); };
-function die() { Poki.stop(); resetSticks(); blip(220, .6, 'sawtooth', .3, -160, true); if (!G.revived) { state = 'revive'; show('revive', true); } else endRun(false); }
+function die() { Poki.stop(); resetSticks(); blip(220, .6, 'sawtooth', .3, -160, true, 'hurt'); if (!G.revived) { state = 'revive'; show('revive', true); } else endRun(false); }
 $('doRevive').onclick = () => { Poki.rewarded('medium', () => setMute(true)).then(ok => { setMute(save.muted); show('revive', false); if (ok) { G.revived = true; G.p.hp = G.p.hpMax; G.shield = 2; G.shots.length = 0; for (const e of G.en) if (e.type !== 'boss' && e.type !== 'knight' && Math.hypot(e.x - G.p.x, e.y - G.p.y) < 260) { e.hp = 0; e.silent = true; } state = 'play'; Poki.start(); toast('Your light burns again!'); } else endRun(false); }); };
 $('noRevive').onclick = () => { show('revive', false); endRun(false); };
 function win() { G.won = true; state = 'won'; Poki.stop(); addWax(300); G.mythicEarned++; G.boss = null; if (!G.chal) { const nw = !save.areaWon[G.area]; save.areaWon[G.area] = 1; persist(); if (nw && AREAS[G.area + 1]) setTimeout(() => toast('New area unlocked: ' + AREAS[G.area + 1].n + '!'), 900); } setTimeout(() => { $('boss').style.display = 'none'; show('endlessOv', true); }, 700); }
@@ -1541,13 +1600,13 @@ function runTally(d) {
       const s = steps[i]; boxes[i].classList.add('in');
       const k = Math.min(1, (now - t0) / s.dur), v = s.to * (1 - Math.pow(1 - k, 3));
       $(s.el).textContent = s.f ? s.f(v) : Math.round(v);
-      if (now - lastTick > 55 && k < 1) { lastTick = now; blip(500 + k * 700 + i * 120, .03, 'square', .06, 0, true); }
-      if (k >= 1) { blip(900 + i * 150, .12, 'triangle', .2, 0, true); i++; t0 = now + 150; if (i >= steps.length) { phase = 'conv'; $('conv').classList.add('in'); $('newRec').textContent = d.recs; t0 = now + 350; } }
+      if (now - lastTick > 55 && k < 1) { lastTick = now; blip(500 + k * 700 + i * 120, .03, 'square', .06, 0, true, 'tally'); }
+      if (k >= 1) { blip(900 + i * 150, .12, 'triangle', .2, 0, true, 'tally'); i++; t0 = now + 150; if (i >= steps.length) { phase = 'conv'; $('conv').classList.add('in'); $('newRec').textContent = d.recs; t0 = now + 350; } }
     } else {
       const dur = Math.min(2200, 600 + d.coins * 25), k = Math.min(1, (now - t0) / dur), c = Math.floor(d.coins * k);
       $('cCoin').textContent = c; $('cWax').textContent = Math.max(d.wax % 10, Math.round(d.wax * (1 - k)));
-      if (now - lastTick > 70 && k < 1 && d.coins) { lastTick = now; flyCoin(); blip(1100 + k * 900, .05, 'sine', .14, 200, true); }
-      if (k >= 1) { arp([1320, 1760]); return finish(); }
+      if (now - lastTick > 70 && k < 1 && d.coins) { lastTick = now; flyCoin(); blip(1100 + k * 900, .05, 'sine', .14, 200, true, 'tally'); }
+      if (k >= 1) { arp([1320, 1760], 80, 'triangle', .26, 'tally'); return finish(); }
     }
     requestAnimationFrame(step);
   };
@@ -1561,7 +1620,7 @@ function flyCoin() {
   setTimeout(() => el.remove(), 600);
 }
 $('overCard').addEventListener('pointerdown', () => { if (tally) tally.skip = true; });
-$('dbl').onclick = () => { $('dbl').disabled = true; Poki.rewarded('small', () => setMute(true)).then(ok => { setMute(save.muted); if (ok) { save.coins += runCoins; persist(); $('cCoin').textContent = runCoins * 2; $('dbl').textContent = 'Doubled!'; for (let i = 0; i < 12; i++) setTimeout(flyCoin, i * 50); arp([1320, 1760]); } else $('dbl').disabled = false; }); };
+$('dbl').onclick = () => { $('dbl').disabled = true; Poki.rewarded('small', () => setMute(true)).then(ok => { setMute(save.muted); if (ok) { save.coins += runCoins; persist(); $('cCoin').textContent = runCoins * 2; $('dbl').textContent = 'Doubled!'; for (let i = 0; i < 12; i++) setTimeout(flyCoin, i * 50); arp([1320, 1760], 80, 'triangle', .26, 'tally'); } else $('dbl').disabled = false; }); };
 $('again').onclick = () => startRun(G && G.chal); $('play').onclick = () => startRun(); $('toMenu').onclick = goMenu;
 
 /* ---------- upgrades shop ---------- */
@@ -1569,7 +1628,7 @@ function renderShop() {
   $('coinShop').textContent = save.coins;
   $('shopList').innerHTML = SHOP.map(s => { const l = sl(s.id), maxed = l >= smax(s), c = s.cost(l); return `<button class="up" data-id="${s.id}" ${maxed || save.coins < c ? 'disabled' : ''}><span class="ico">${maxed ? '★' : c}</span><span><b>${s.name}</b><small>${s.desc} · ${maxed ? 'Max' : c + ' coins'}</small>${pips(l, smax(s))}</span></button>`; }).join('');
 }
-$('shopList').addEventListener('click', ev => { const b = ev.target.closest('.up'); if (!b || b.disabled) return; const s = SHOP.find(x => x.id === b.dataset.id), c = s.cost(sl(s.id)); if (save.coins < c) return; save.coins -= c; save.shop[s.id] = sl(s.id) + 1; persist(); blip(990, .15, 'triangle', .2, 400, true); renderShop(); });
+$('shopList').addEventListener('click', ev => { const b = ev.target.closest('.up'); if (!b || b.disabled) return; const s = SHOP.find(x => x.id === b.dataset.id), c = s.cost(sl(s.id)); if (save.coins < c) return; save.coins -= c; save.shop[s.id] = sl(s.id) + 1; persist(); blip(990, .15, 'triangle', .2, 400, true, 'ui'); renderShop(); });
 const openScreen = (id, render) => () => { audioOn(); show('menu', false); render(); show(id, true); state = id; };
 $('tShop').onclick = openScreen('shop', renderShop);
 $('tWard').onclick = openScreen('ward', renderWard);
@@ -1602,8 +1661,8 @@ const HELP = [
 /* ---------- tutorial: guided first run, plus how-to pages in the menu ---------- */
 const Tut = { i: -1, base: null };
 function tutStart() { if (save.tut) return; Tut.i = 0; tutShow(); }
-function tutShow() { const s = TUT[Tut.i]; if (!s) return tutEnd(true); Tut.base = s.init ? s.init() : null; $('tutT').innerHTML = s.t; $('tutN').textContent = 'Tutorial ' + (Tut.i + 1) + '/' + TUT.length; show('tut', true); blip(990, .08, 'triangle', .15, 0, true); }
-function tutTick() { if (Tut.i < 0 || !G || state !== 'play') return; const s = TUT[Tut.i]; if (s.each) s.each(); if (s.done(Tut.base)) { Tut.i++; arp([880, 1320], 60); tutShow(); } }
+function tutShow() { const s = TUT[Tut.i]; if (!s) return tutEnd(true); Tut.base = s.init ? s.init() : null; $('tutT').innerHTML = s.t; $('tutN').textContent = 'Tutorial ' + (Tut.i + 1) + '/' + TUT.length; show('tut', true); blip(990, .08, 'triangle', .15, 0, true, 'ui'); }
+function tutTick() { if (Tut.i < 0 || !G || state !== 'play') return; const s = TUT[Tut.i]; if (s.each) s.each(); if (s.done(Tut.base)) { Tut.i++; arp([880, 1320], 60, 'triangle', .26, 'ui'); tutShow(); } }
 function tutEnd(done) { Tut.i = -1; show('tut', false); save.tut = 1; persist(); if (done) toast('Tutorial complete!'); }
 function tutHide() { Tut.i = -1; show('tut', false); }
 $('tutSkip').onclick = e => { e.stopPropagation(); tutEnd(false); };
