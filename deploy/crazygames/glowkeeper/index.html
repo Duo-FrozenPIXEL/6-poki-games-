@@ -578,6 +578,18 @@ function enSpr(col, eye, white) {
 }
 let vigC = null, vigK = '';
 
+function shadowSpr(A, v) {
+  const key = 's' + A.n + v; let sp = SPR.get(key); if (sp) return sp;
+  const src = decoSpr(A, v), [c, q] = mkC(src.width, src.height); q.filter = 'blur(3px)'; q.drawImage(src, 0, 0); q.filter = 'none'; q.globalCompositeOperation = 'source-in'; q.fillStyle = '#02030a'; q.fillRect(0, 0, c.width, c.height);
+  SPR.set(key, c); return c;
+}
+function raySpr(col) {
+  const key = 'r' + col; let sp = SPR.get(key); if (sp) return sp;
+  const N = 256, [c, q] = mkC(N, N), m = N / 2;
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + Math.sin(i * 7) * .2, w = .06 + (i % 3) * .03, g = q.createRadialGradient(m, m, 10, m, m, m); g.addColorStop(0, `rgba(${col},.9)`); g.addColorStop(.5, `rgba(${col},.25)`); g.addColorStop(1, `rgba(${col},0)`);
+    q.fillStyle = g; q.beginPath(); q.moveTo(m, m); q.arc(m, m, m, a - w, a + w); q.closePath(); q.fill(); }
+  SPR.set(key, c); return c;
+}
 function canopySpr(A) {
   const key = 'c' + A.n; let sp = SPR.get(key); if (sp) return sp;
   const S2 = 256, [c, q] = mkC(S2, S2), R = srand(A.n.length * 31 + 5), m = S2 / 2;
@@ -859,7 +871,7 @@ function newRun(chal) {
     p: { x: 0, y: 0, hp: hpMax, hpMax, spd: 150 * (1 + sl('spd') * 0.05), fx: 1, fy: 0, hurt: 0 },
     up: { spark: 2, rate: 0, pow: 0, pierce: 0, ammo: 0, aura: sl('aura'), flash: 0, prism: 0, speed: 0, wax: 0, magnet: 0, wide: 0, greed: 0 },
     ammo: 3 + sl('ammo'), recoil: 0,
-    en: [], sp: [], shots: [], gems: [], chests: [], fx: [], rings: [], stars: [], bolts: [], pops: [], dn: [], muz: 0, muzA: 0, hs: 0,
+    en: [], sp: [], shots: [], gems: [], chests: [], fx: [], rings: [], stars: [], bolts: [], pops: [], dn: [], souls: [], muz: 0, muzA: 0, hs: 0,
     spawnT: 0, flashT: 3, auraT: 0, flashFx: 0, shake: 0, trailT: 0,
     pcd: [0, 0, 0], shield: 0, rain: 0, rainT: 0, mythicEarned: 0,
     area: chal ? 0 : save.area, chal: chal || null, chalDone: false, evo: {}, trail: [], trailHit: 0, trailT2: 0
@@ -1102,7 +1114,7 @@ function update(dt) {
   for (const e of G.en) if (e.hp <= 0 && !e.dead) {
     e.dead = true; if (e.silent) continue; G.kills++;
     for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28, v = rnd(60, 220); G.fx.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(.35, .65), c: i % 3 ? e.eye : '#ffffff', z: rnd(3, 6) }); }
-    G.pops.push({ x: e.x, y: e.y, r: e.r, life: .3, l0: .3, c: e.eye });
+    G.pops.push({ x: e.x, y: e.y, r: e.r, life: .3, l0: .3, c: e.eye }); if (G.souls.length < 40) G.souls.push({ x: e.x, y: e.y - 4, life: 1.1, l0: 1.1, c: e.eye, ph: Math.random() * 6 });
     if (e.type === 'elite' || e.type === 'knight') { G.hs = .09; G.shake = Math.max(G.shake, .35); }
     if (e.type === 'boss') { win(); continue; }
     G.gems.push({ x: e.x, y: e.y, v: e.xp, big: e.xp >= 6 });
@@ -1123,6 +1135,7 @@ function update(dt) {
   for (const f of G.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 1 - dt * 3; f.vy *= 1 - dt * 3; f.life -= dt; }
   G.fx = G.fx.filter(f => f.life > 0);
   for (const q of G.pops) q.life -= dt; G.pops = G.pops.filter(q => q.life > 0);
+  for (const q of G.souls) q.life -= dt; G.souls = G.souls.filter(q => q.life > 0);
   for (const d of G.dn) { d.life -= dt; d.y -= 38 * dt; } G.dn = G.dn.filter(d => d.life > 0);
   G.muz = Math.max(0, G.muz - dt);
   for (const c of G.chests) { c.t += dt; if (!c.got && Math.hypot(p.x - c.x, p.y - c.y) < 28) { c.got = true; G.chests = G.chests.filter(x => !x.got); runChest(c.kind); return; } }
@@ -1177,6 +1190,9 @@ function draw() {
     cx.globalAlpha = .1;
     for (let ty = fy0; ty < fy0 + Math.ceil(H / SC / fs) + 3; ty++) for (let tx = fx0; tx < fx0 + Math.ceil(W / SC / fs) + 3; tx++) { const hx = hash(tx + 31, ty + 17), fx = tx * fs + hx * fs + Math.sin(t * .2 + hx * 9) * 40, fy = ty * fs + hash(tx + 5, ty + 41) * fs, z = 340 + hx * 260; cx.drawImage(glowSpr(`rgb(${A.glowA})`), fx - z / 2, fy - z / 4, z, z / 2); }
     cx.globalAlpha = 1; }
+  { const LR = G ? lightR() : 260;
+    for (let i = 0; i < trees.length; i += 3) { const gx = trees[i], gy = trees[i + 1] + 6, dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy) || 1, a = .5 * Math.min(1, Math.max(0, 1 - d / (LR * 1.9))); if (a < .02) continue;
+      const L = Math.min(1.5, .45 + d / 260); cx.save(); cx.globalAlpha = a; cx.translate(gx, gy); cx.rotate(Math.atan2(dy, dx) + Math.PI / 2); cx.scale(.85, L * .62); cx.drawImage(shadowSpr(A, trees[i + 2]), -DECO_BX, -DECO_BY, DECO_W, DECO_H); cx.restore(); } }
   for (let i = 0; i < trees.length; i += 3) if (!G || trees[i + 1] + 6 <= p.y) drawT(i, false);
   if (G) {
     for (const g of G.gems) { const s = g.big ? 7 : 4.5, y = g.y + Math.sin(t * 5 + g.x * .1) * 2; cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.ellipse(g.x, g.y + s + 3, s * .7, s * .25, 0, 0, 7); cx.fill(); cx.fillStyle = g.big ? '#ffb347' : '#e8892a'; cx.beginPath(); cx.moveTo(g.x, y - s); cx.lineTo(g.x + s * .75, y); cx.lineTo(g.x, y + s); cx.lineTo(g.x - s * .75, y); cx.fill(); cx.fillStyle = g.big ? '#fff3c4' : '#ffd27a'; cx.beginPath(); cx.moveTo(g.x, y - s); cx.lineTo(g.x, y + s); cx.lineTo(g.x - s * .75, y); cx.fill(); }
@@ -1222,11 +1238,25 @@ function draw() {
       const z = (260 + hash(tx + 3, ty + 7) * 160) * SC; cx.globalAlpha = Math.min(1, (e - .72) * 3.2) * .95;
       cx.save(); cx.translate(sx, sy); cx.rotate(hash(tx + 5, ty + 5) * 6.28 + Math.sin(t * .5 + tx) * .03); cx.drawImage(cp, -z / 2, -z / 2, z, z); cx.restore(); }
     cx.globalAlpha = 1; }
+  { cx.globalCompositeOperation = 'lighter';
+    for (const [f, cs, zr, al, n] of [[1.25, 180, 5, .55, 1], [1.9, 420, 60, .12, 1]]) { const ox = camX * f, oy = camY * f, vw = W / SC, vh = H / SC;
+      for (let ty = Math.floor(oy / cs) - 1; ty < Math.floor((oy + vh) / cs) + 2; ty++) for (let tx = Math.floor(ox / cs) - 1; tx < Math.floor((ox + vw) / cs) + 2; tx++) {
+        const h1 = hash(tx * 7 + f * 10, ty + 3), h2 = hash(tx + 17, ty * 5 + f * 10); if (f > 1.5 && h1 > .45) continue;
+        const wx = tx * cs + h1 * cs + Math.sin(t * .4 + h2 * 9) * 30, wy = ty * cs + h2 * cs - ((t * (8 + h1 * 10)) % cs), sx = (wx - ox) * SC, sy = (wy - oy) * SC, z = zr * (.6 + h2) * SC;
+        cx.globalAlpha = al * (.6 + .4 * Math.sin(t * 1.7 + h1 * 20)); cx.drawImage(glowSpr(h1 < .5 ? `rgb(${A.glowA})` : '#ffcf8a'), sx - z, sy - z, z * 2, z * 2); } }
+    cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; }
   if (!G) cx.drawImage(vignette(), 0, 0, W, H);
   if (G) {
     world();
     cx.globalCompositeOperation = 'lighter';
     cx.globalAlpha = .22; cx.drawImage(glowSpr(`rgb(${cos.glow})`), p.x - 150, p.y - 130, 300, 300); cx.globalAlpha = 1;
+    { const LR = lightR(); for (let i = 0; i < trees.length; i += 3) { const gx = trees[i], gy = trees[i + 1], dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy) || 1; if (d > LR * 1.1) continue; const k = 1 - d / (LR * 1.1), lx = gx - dx / d * 14 - dx * .2 * 70 / 150, ly = gy - 60 - dy * .2 * 60 / 150; cx.globalAlpha = k * .5; cx.drawImage(glowSpr(`rgb(${cos.glow})`), lx - 40, ly - 50, 80, 100); } cx.globalAlpha = 1; }
+    cx.save(); cx.translate(p.x, p.y - 6); cx.rotate(t * .12); cx.globalAlpha = .16 + .04 * Math.sin(t * 2); const rz = 520; cx.drawImage(raySpr(cos.glow), -rz / 2, -rz / 2, rz, rz); cx.rotate(-t * .27); cx.globalAlpha = .1; cx.drawImage(raySpr(cos.glow), -rz * .4, -rz * .4, rz * .8, rz * .8); cx.restore(); cx.globalAlpha = 1;
+    cx.save(); cx.translate(p.x, p.y + 12); cx.scale(1, .55); cx.strokeStyle = `rgba(${cos.glow},.55)`; cx.lineWidth = 2;
+      cx.rotate(t * .6); cx.beginPath(); cx.arc(0, 0, 38, 0, 7); cx.stroke(); cx.beginPath(); cx.arc(0, 0, 29, 0, 7); cx.stroke();
+      for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; cx.save(); cx.rotate(a); cx.beginPath(); cx.moveTo(-3, -31); cx.lineTo(0, -36); cx.lineTo(3, -31); cx.moveTo(0, -36); cx.lineTo(0, -31); cx.stroke(); cx.restore(); }
+      cx.rotate(-t * 1.4); cx.beginPath(); for (let k = 0; k < 3; k++) { const a = k / 3 * 6.283, b = a + 6.283 / 3; cx.moveTo(Math.cos(a) * 26, Math.sin(a) * 26); cx.lineTo(Math.cos(b) * 26, Math.sin(b) * 26); } cx.stroke(); cx.restore();
+    for (const q of G.souls) { const k = q.life / q.l0, x = q.x + Math.sin(q.ph + (1 - k) * 9) * 10 * (1 - k), y = q.y - (1 - k) * 90; cx.globalAlpha = Math.min(1, k * 2) * .9; cx.drawImage(glowSpr(q.c), x - 14, y - 14, 28, 28); cx.globalAlpha *= .6; cx.drawImage(glowSpr('#ffffff'), x - 5, y - 5, 10, 10); cx.globalAlpha = Math.min(1, k * 2) * .35; cx.drawImage(glowSpr(q.c), x - 8, y + 6, 16, 22); } cx.globalAlpha = 1;
     for (const g of G.gems) { const gs = g.big ? 30 : 20; cx.drawImage(glowSpr('#ffc24a'), g.x - gs / 2, g.y - gs / 2, gs, gs); }
     for (const e of G.en) { const gs = e.r * (e.type === 'boss' ? 5 : 3.6); cx.globalAlpha = e.type === 'phantom' ? .5 : .75; cx.drawImage(glowSpr(e.eye), e.x - gs / 2, e.y - gs / 2, gs, gs); }
     for (const q of G.trail) { cx.globalAlpha = Math.min(1, q.life * .8); const gs = 30 + q.life * 16; cx.drawImage(glowSpr(q.life > .9 ? '#ffd27a' : '#ff7a3a'), q.x - gs / 2, q.y - gs / 2, gs, gs); }
